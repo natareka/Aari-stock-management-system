@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Sign In — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section" style="max-width:480px;">
+  <div class="card" style="border-top:4px solid var(--maroon);">
+    <h1 style="margin:0 0 6px;color:var(--maroon-dark);font-size:1.55rem;">Sign In</h1>
+    <p style="margin:0 0 18px;color:var(--muted);font-size:0.9rem;">Sign in with your email or username to shop, track orders, and manage custom Aari bookings.</p>
+
+    {% if form.non_field_errors %}
+      <div class="flash-msg error" style="margin-bottom:14px;">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="form-field">
+        <label>{{ form.identifier.label }}</label>
+        {{ form.identifier }}
+        {{ form.identifier.errors }}
+      </div>
+      <div class="form-field">
+        <label>{{ form.password.label }}</label>
+        {{ form.password }}
+        {{ form.password.errors }}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:0.86rem;">
+        <label style="display:flex;align-items:center;gap:6px;">{{ form.remember_me }} Keep me signed in</label>
+        <a href="{% url 'accounts:password_reset' %}" style="color:var(--maroon);font-weight:600;">Forgot password?</a>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+    </form>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);text-align:center;font-size:0.88rem;">
+      New customer? <a href="{% url 'accounts:register' %}" style="color:var(--maroon);font-weight:700;">Create an account</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

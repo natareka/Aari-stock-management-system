@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Contact Us — Aari Fashion World{% endblock %}
+{% block content %}
+<div class="container section" style="max-width:820px;">
+  <div class="card">
+    <h1 style="margin-top:0;color:var(--maroon-dark);">Contact &amp; Boutique Support</h1>
+    <p><strong>India Studio:</strong> 42 Usman Road, T. Nagar, Chennai 600017, Tamil Nadu</p>
+    <p><strong>Singapore Desk:</strong> 18 Buffalo Road, Little India, Singapore 217877</p>
+    <p><strong>Support Email:</strong> care@aarifashionworld.example</p>
+    <p><strong>Custom Tailoring Inquiries:</strong> <a href="{% url 'bookings:studio' %}" style="color:var(--maroon);font-weight:700;">Open Custom Blouse Studio</a></p>
+  </div>
+</div>
+{% endblock %}

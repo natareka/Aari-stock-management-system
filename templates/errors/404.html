@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found — Aari Fashion World{% endblock %}
+{% block content %}
+<div class="container section" style="max-width:560px;text-align:center;">
+  <div class="card">
+    <h1 style="color:var(--maroon-dark);">404 — Page Not Found</h1>
+    <p style="color:var(--muted);">The collection or page you're looking for could not be found.</p>
+    <a href="{% url 'catalog:home' %}" class="btn btn-primary">Return to Homepage</a>
+  </div>
+</div>
+{% endblock %}

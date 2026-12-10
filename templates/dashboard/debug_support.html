@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Debug & Support Diagnostics — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <h1 style="margin-top:0;color:var(--maroon-dark);">Protected Staff Debug &amp; Support Dashboard</h1>
+  <p style="color:var(--muted);margin-top:0;">Diagnostics only — secret keys, passwords, and private customer credentials are never exposed.</p>
+  {% include "dashboard/_nav.html" %}
+
+  <div class="form-grid" style="align-items:start;margin-bottom:20px;">
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">Application &amp; Integration Health</h3>
+      <table class="data-table">
+        <tr><th>Django Version</th><td>{{ health.django_version }} (Python {{ health.python_version }})</td></tr>
+        <tr><th>Debug Mode</th><td><span class="status-chip {% if health.debug_mode %}warn{% else %}ok{% endif %}">{{ health.debug_mode }}</span></td></tr>
+        <tr><th>Database ({{ health.db_engine }})</th><td><span class="status-chip {% if health.db_ok %}ok{% else %}err{% endif %}">{% if health.db_ok %}Connected ({{ health.db_latency_ms }} ms){% else %}Error: {{ health.db_error }}{% endif %}</span></td></tr>
+        <tr><th>Media Storage Writable</th><td><span class="status-chip {% if health.media_writable %}ok{% else %}err{% endif %}">{{ health.media_writable|yesno:"Writable,Not Writable" }}</span></td></tr>
+        <tr><th>Razorpay Status</th><td>{% if health.razorpay_configured %}<span class="status-chip ok">Configured ({{ health.razorpay_mode }})</span>{% else %}<span class="status-chip warn">Test Simulator (Keys Not Set)</span>{% endif %}</td></tr>
+        <tr><th>Email Backend</th><td>{{ health.email_backend }} (SMTP configured: {{ health.smtp_configured|yesno:"Yes,No" }})</td></tr>
+        <tr><th>SMS Provider</th><td>{{ health.sms_provider }}</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">Database Table Summary</h3>
+      <table class="data-table">
+        <tr><th>Products</th><td>{{ counts.products }}</td></tr>
+        <tr><th>Categories</th><td>{{ counts.categories }}</td></tr>
+        <tr><th>Orders</th><td>{{ counts.orders }}</td></tr>
+        <tr><th>Custom Blouse Bookings</th><td>{{ counts.bookings }}</td></tr>
+        <tr><th>Total Users</th><td>{{ counts.users }}</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card table-wrap" style="margin-bottom:20px;">
+    <h3 style="margin-top:0;color:var(--maroon-dark);">Failed Payment Notifications &amp; Order Processing Errors</h3>
+    <table class="data-table">
+      <thead><tr><th>Order #</th><th>RZP Order ID</th><th>Reason</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for fp in failed_payments %}
+          <tr>
+            <td>{{ fp.order.order_number }}</td>
+            <td>{{ fp.razorpay_order_id }}</td>
+            <td>{{ fp.error_reason }}</td>
+            <td>{{ fp.created_at|date:"d M Y H:i" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" style="color:var(--success);">No failed payments recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="form-grid" style="align-items:start;">
+    <div class="card table-wrap">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">Failed Email / SMS Logs</h3>
+      <table class="data-table">
+        <thead><tr><th>Channel</th><th>Event</th><th>Error</th></tr></thead>
+        <tbody>
+          {% for fn in failed_notifications %}
+            <tr><td>{{ fn.channel }}</td><td>{{ fn.event_type }}</td><td>{{ fn.error_message }}</td></tr>
+          {% empty %}
+            <tr><td colspan="3" style="color:var(--success);">No failed email/SMS logs.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card table-wrap">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">Application Error Logs</h3>
+      <table class="data-table">
+        <thead><tr><th>Level</th><th>Source</th><th>Message</th></tr></thead>
+        <tbody>
+          {% for err in error_logs %}
+            <tr><td><span class="status-chip err">{{ err.level }}</span></td><td>{{ err.source }}</td><td>{{ err.message }}</td></tr>
+          {% empty %}
+            <tr><td colspan="3" style="color:var(--success);">No application errors logged.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

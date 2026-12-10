@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+
+{% block title %}My Wishlist — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div class="section-header">
+    <div>
+      <h2>My Wishlist</h2>
+      <p>Your saved Aari blouses, sarees, and festive favourites</p>
+    </div>
+    <a href="{% url 'catalog:product_list' %}" class="btn btn-outline btn-sm">Continue Shopping</a>
+  </div>
+
+  <div class="product-grid">
+    {% for item in items %}
+      {% include "includes/product_card.html" with product=item.product %}
+    {% empty %}
+      <div class="card" style="grid-column:1/-1;text-align:center;padding:42px;">
+        <h3>Your wishlist is empty</h3>
+        <p style="color:var(--muted);">Tap the heart icon on any item to save it for later.</p>
+        <a href="{% url 'catalog:product_list' %}" class="btn btn-primary">Explore Collections</a>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

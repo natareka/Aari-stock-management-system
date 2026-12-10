@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ mode }} Product — Staff Dashboard{% endblock %}
+
+{% block content %}
+<div class="container section" style="max-width:860px;">
+  <h1 style="margin-top:0;color:var(--maroon-dark);">{{ mode }} Product</h1>
+  {% include "dashboard/_nav.html" %}
+
+  <div class="card">
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="form-grid">
+        {% for field in form %}
+          <div class="form-field">
+            {% if field.field.widget.input_type == "checkbox" %}
+              <label style="display:flex;align-items:center;gap:8px;">{{ field }} {{ field.label }}</label>
+            {% else %}
+              <label>{{ field.label }}</label>
+              {{ field }}
+            {% endif %}
+            {{ field.errors }}
+          </div>
+        {% endfor %}
+      </div>
+      <div class="form-field">
+        <label>Upload Product Images (Select Multiple JPG/PNG/WEBP)</label>
+        <input type="file" name="product_images" multiple accept="image/jpeg,image/png,image/webp">
+      </div>
+      <button type="submit" class="btn btn-primary">{{ mode }} Product</button>
+      <a href="{% url 'dashboard:products' %}" class="btn btn-outline">Cancel</a>
+    </form>
+
+    {% if product %}
+      <hr style="margin:24px 0;border:none;border-top:1px solid var(--border);">
+      <h3 style="color:var(--maroon-dark);">Size &amp; Colour Variants</h3>
+      {% for v in product.variants.all %}
+        <span class="status-chip" style="margin:3px;">{{ v.size }} / {{ v.color_name }} ({{ v.stock }} stock)</span>
+      {% endfor %}
+      <form method="post" style="margin-top:14px;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_variant">
+        <div class="form-grid">
+          {% for field in variant_form %}
+            <div class="form-field"><label>{{ field.label }}</label>{{ field }}</div>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-gold btn-sm">Add Variant</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Create Account — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section" style="max-width:620px;">
+  <div class="card" style="border-top:4px solid var(--gold);">
+    <h1 style="margin:0 0 6px;color:var(--maroon-dark);font-size:1.55rem;">Create Your Account</h1>
+    <p style="margin:0 0 18px;color:var(--muted);font-size:0.9rem;">Join Aari Fashion World for welcome coupons, referral credits, and custom Aari blouse tailoring.</p>
+
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="flash-msg error" style="margin-bottom:14px;">{{ form.non_field_errors }}</div>
+      {% endif %}
+      <div class="form-grid">
+        <div class="form-field">
+          <label>Username</label>
+          {{ form.username }}
+          {{ form.username.errors }}
+        </div>
+        <div class="form-field">
+          <label>Email</label>
+          {{ form.email }}
+          {{ form.email.errors }}
+        </div>
+        <div class="form-field">
+          <label>First Name</label>
+          {{ form.first_name }}
+          {{ form.first_name.errors }}
+        </div>
+        <div class="form-field">
+          <label>Last Name</label>
+          {{ form.last_name }}
+          {{ form.last_name.errors }}
+        </div>
+        <div class="form-field">
+          <label>Phone (Optional)</label>
+          {{ form.phone }}
+          {{ form.phone.errors }}
+        </div>
+        <div class="form-field">
+          <label>Delivery Market</label>
+          {{ form.preferred_market }}
+        </div>
+        <div class="form-field">
+          <label>Password</label>
+          {{ form.password1 }}
+          {{ form.password1.errors }}
+        </div>
+        <div class="form-field">
+          <label>Confirm Password</label>
+          {{ form.password2 }}
+          {{ form.password2.errors }}
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label>{{ form.referral_code.label }}</label>
+        {{ form.referral_code }}
+        {{ form.referral_code.errors }}
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;font-size:0.86rem;">
+        <label style="display:flex;align-items:center;gap:8px;">{{ form.marketing_email_consent }} {{ form.marketing_email_consent.label }}</label>
+        <label style="display:flex;align-items:center;gap:8px;">{{ form.marketing_sms_consent }} {{ form.marketing_sms_consent.label }}</label>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;">Create Account &amp; Sign In</button>
+    </form>
+
+    <div style="margin-top:16px;text-align:center;font-size:0.88rem;">
+      Already have an account? <a href="{% url 'accounts:login' %}" style="color:var(--maroon);font-weight:700;">Sign In</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

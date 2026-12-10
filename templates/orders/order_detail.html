@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}Track Order {{ order.order_number }} — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+    <div>
+      <h1 style="margin:0;color:var(--maroon-dark);">Order {{ order.order_number }}</h1>
+      <p style="margin:4px 0 0;color:var(--muted);">
+        Placed on {{ order.created_at|date:"d M Y, h:i A" }} •
+        Method: <strong>{{ order.payment_channel_detail|default:order.get_payment_method_display }}</strong>
+      </p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="status-chip {% if order.payment_status == 'Paid' %}paid{% elif order.payment_status == 'Failed' %}failed{% else %}warn{% endif %}">Payment: {{ order.payment_status }}</span>
+      <span class="status-chip">{{ order.status }}</span>
+      {% if order.payment_status != 'Paid' and order.payment_status != 'COD Pending' %}
+        <a href="{% url 'orders:payment_page' order.order_number %}" class="btn btn-primary btn-sm">Complete Payment</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="form-grid" style="align-items:start;">
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">Order Tracking Timeline</h3>
+      {% if order.tracking_number %}
+        <div style="background:var(--surface-alt);padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:0.88rem;">
+          <strong>Courier:</strong> {{ order.courier_name|default:"Partner Express" }} • <strong>Tracking ID:</strong> {{ order.tracking_number }}
+        </div>
+      {% endif %}
+      <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px;">
+        {% for step in order.status_history.all %}
+          <li style="border-left:3px solid var(--maroon);padding-left:12px;">
+            <strong>{{ step.status }}</strong>
+            <div style="font-size:0.84rem;color:var(--muted);">{{ step.note }}</div>
+            <small style="color:var(--muted);">{{ step.created_at|date:"d M Y, h:i A" }}</small>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <h3 style="margin:22px 0 10px;color:var(--maroon-dark);">Items Ordered</h3>
+      {% for item in order.items.all %}
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--surface-alt);font-size:0.9rem;">
+          <span>{{ item.product_name }} ({{ item.size }} {{ item.color_name }}) &times; {{ item.quantity }}</span>
+          <strong>{% money item.line_total_inr %}</strong>
+        </div>
+      {% endfor %}
+      {% if order.cod_fee_inr > 0 %}
+        <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:0.88rem;color:var(--muted);">
+          <span>COD Handling Fee</span>
+          <span>{% money order.cod_fee_inr %}</span>
+        </div>
+      {% endif %}
+      <div style="margin-top:10px;font-weight:800;display:flex;justify-content:space-between;color:var(--maroon-dark);">
+        <span>Total {% if order.payment_status == "COD Pending" %}(Pay on Delivery){% else %}Paid{% endif %}</span>
+        <span>{% money order.total_inr %}</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">Shipping Address</h3>
+      <p style="font-size:0.9rem;color:var(--muted);">
+        <strong>{{ order.shipping_full_name }}</strong><br>
+        {{ order.shipping_address }}<br>
+        {{ order.shipping_city }}, {{ order.shipping_state }} {{ order.shipping_postal_code }}<br>
+        Country: {{ order.shipping_country }} • Phone: {{ order.shipping_phone }}
+      </p>
+
+      <h3 style="margin:20px 0 8px;color:var(--maroon-dark);">Cancel or Request Return</h3>
+      <form method="post" action="{% url 'orders:return_cancel' order.order_number %}">
+        {% csrf_token %}
+        {% for field in rc_form %}
+          <div class="form-field">
+            <label>{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-outline btn-sm">Submit Request</button>
+      </form>
+
+      {% if order.return_requests.all %}
+        <div style="margin-top:14px;">
+          <h4 style="margin:0 0 6px;">Submitted Requests</h4>
+          {% for req in order.return_requests.all %}
+            <div style="font-size:0.84rem;background:var(--surface-alt);padding:8px 10px;border-radius:8px;margin-bottom:6px;">
+              <strong>{{ req.request_type }}</strong> — <span class="status-chip">{{ req.status }}</span><br>
+              {{ req.reason }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

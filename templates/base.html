@@ -1,0 +1,235 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Aari Fashion World — Sarees, Designer Aari Blouses & Ethnic Couture{% endblock %}</title>
+  <link rel="stylesheet" href="static/css/styles.css">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <!-- Top Market & Currency Strip -->
+  <div class="top-strip">
+    <div class="container top-strip-inner">
+      <div>{{ free_shipping_text }} | Welcome Offer: <strong>WELCOME15</strong> (15% Off)</div>
+      <div class="pref-pills">
+        <form method="post" action="{% url 'set_preferences' %}" style="display:inline-flex;gap:6px;">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="pref-btn {% if active_market == 'IN' %}active{% endif %}" type="submit" name="market" value="IN">India</button>
+          <button class="pref-btn {% if active_market == 'SG' %}active{% endif %}" type="submit" name="market" value="SG">Singapore</button>
+        </form>
+        <form method="post" action="{% url 'set_preferences' %}" style="display:inline-flex;gap:6px;">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="pref-btn {% if active_currency == 'INR' %}active{% endif %}" type="submit" name="currency" value="INR">₹ INR</button>
+          <button class="pref-btn {% if active_currency == 'SGD' %}active{% endif %}" type="submit" name="currency" value="SGD">S$ SGD</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Sticky Navigation -->
+  <header class="site-header">
+    <div class="container header-main">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="mobile-menu-btn" id="openMobileMenu" type="button" aria-label="Open menu">☰</button>
+        <a href="{% url 'catalog:home' %}" class="brand-logo">
+          <div class="brand-crest">AF</div>
+          <div class="brand-text">
+            <span>Aari Fashion World</span>
+            <small>India • Singapore</small>
+          </div>
+        </a>
+      </div>
+
+      <div class="search-wrap">
+        <form class="search-form" action="{% url 'catalog:product_list' %}" method="get">
+          <input id="navSearchInput" type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search Aari blouses, Kanjeevaram sarees, churidars, T-shirts..." autocomplete="off">
+          <button type="submit">Search</button>
+        </form>
+        <div class="search-dropdown" id="navSearchDropdown"></div>
+      </div>
+
+      <div class="header-actions">
+        <a href="{% url 'bookings:studio' %}" class="icon-action hide-mobile" style="color:var(--maroon);border-color:var(--gold-light);background:var(--surface-alt);">
+          Custom Blouse
+        </a>
+
+        {% if user.is_authenticated %}
+          <a href="{% url 'accounts:profile' %}" class="icon-action hide-mobile">
+            Hi, {{ user.first_name|default:user.username }}
+          </a>
+          <a href="{% url 'orders:order_history' %}" class="icon-action hide-mobile">Orders</a>
+          {% if user.is_staff %}
+            <a href="{% url 'dashboard:overview' %}" class="icon-action hide-mobile" style="color:var(--maroon);font-weight:800;">Staff Panel</a>
+          {% endif %}
+          <a href="{% url 'accounts:logout' %}" class="icon-action hide-mobile">Sign Out</a>
+        {% else %}
+          <button type="button" class="icon-action btn-signin" data-open-signin>
+            Sign In
+          </button>
+          <a href="{% url 'accounts:register' %}" class="icon-action hide-mobile" style="border-color:var(--border);">
+            Join Free
+          </a>
+        {% endif %}
+
+        <a href="{% url 'catalog:wishlist' %}" class="icon-action" title="Wishlist">
+          ♡ <span class="hide-mobile">Wishlist</span>
+          <span class="count-badge" id="headerWishCount">{{ wishlist_count }}</span>
+        </a>
+
+        <a href="{% url 'orders:cart' %}" class="icon-action" title="Shopping Bag">
+          Bag
+          <span class="count-badge" id="headerCartCount">{{ cart_count }}</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Category Strip -->
+    <nav class="cat-nav hide-mobile">
+      <div class="container cat-nav-inner">
+        <a href="{% url 'catalog:product_list' %}" class="highlight">All Collections</a>
+        {% for cat in nav_categories %}
+          <a href="{{ cat.get_absolute_url }}">{{ cat.name }}</a>
+        {% endfor %}
+        <a href="{% url 'catalog:product_list' %}?tag=festival" style="color:var(--maroon);">Festival Sale</a>
+        <a href="{% url 'bookings:studio' %}" style="color:var(--gold-dark);">Custom Aari Studio</a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Mobile Slide-Out Drawer -->
+  <div class="mobile-drawer" id="mobileDrawer">
+    <div class="mobile-drawer-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;">
+        <strong style="color:var(--maroon);">Aari Fashion World</strong>
+        <button id="closeMobileMenu" type="button" style="border:none;background:none;font-size:1.3rem;cursor:pointer;">✕</button>
+      </div>
+      {% if user.is_authenticated %}
+        <a href="{% url 'accounts:profile' %}" class="btn btn-outline btn-sm">My Account ({{ user.first_name|default:user.username }})</a>
+        <a href="{% url 'orders:order_history' %}" class="btn btn-outline btn-sm">My Orders</a>
+        <a href="{% url 'bookings:list' %}" class="btn btn-outline btn-sm">My Custom Bookings</a>
+        {% if user.is_staff %}
+          <a href="{% url 'dashboard:overview' %}" class="btn btn-primary btn-sm">Staff Admin Panel</a>
+          <a href="{% url 'dashboard:debug_support' %}" class="btn btn-outline btn-sm">Debug & Support</a>
+        {% endif %}
+        <a href="{% url 'accounts:logout' %}" class="btn btn-outline btn-sm">Sign Out</a>
+      {% else %}
+        <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-sm">Sign In</a>
+        <a href="{% url 'accounts:register' %}" class="btn btn-outline btn-sm">Create Account</a>
+      {% endif %}
+      <hr style="border:none;border-top:1px solid var(--border);width:100%;">
+      <a href="{% url 'catalog:product_list' %}">All Collections</a>
+      {% for cat in nav_categories %}
+        <a href="{{ cat.get_absolute_url }}">{{ cat.name }}</a>
+      {% endfor %}
+      <a href="{% url 'bookings:studio' %}" style="color:var(--maroon);font-weight:700;">Custom Blouse Studio</a>
+      <a href="{% url 'bookings:track' %}">Track Custom Booking</a>
+    </div>
+  </div>
+
+  <!-- Flash Messages -->
+  {% if messages %}
+    <div class="container flash-stack">
+      {% for message in messages %}
+        <div class="flash-msg {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Main Content -->
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Sign-In Modal -->
+  {% if not user.is_authenticated %}
+  <div class="modal-backdrop" id="signInModal">
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close-signin>&times;</button>
+      <h2 style="margin:0 0 6px;color:var(--maroon-dark);">Sign In to Aari Fashion World</h2>
+      <p style="margin:0 0 18px;font-size:0.86rem;color:var(--muted);">Access your wishlist, order tracking, referral credits, and custom Aari bookings.</p>
+      <form method="post" action="{% url 'accounts:login' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <div class="form-field">
+          <label for="modalIdentifier">Email or Username</label>
+          <input id="modalIdentifier" type="text" name="identifier" required placeholder="you@example.com or username">
+        </div>
+        <div class="form-field">
+          <label for="modalPassword">Password</label>
+          <input id="modalPassword" type="password" name="password" required placeholder="Enter your password">
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:0.84rem;">
+          <label style="display:flex;align-items:center;gap:6px;">
+            <input type="checkbox" name="remember_me" checked> Keep me signed in
+          </label>
+          <a href="{% url 'accounts:password_reset' %}" style="color:var(--maroon);font-weight:600;">Forgot password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+      </form>
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);text-align:center;font-size:0.86rem;">
+        New to Aari Fashion World?
+        <a href="{% url 'accounts:register' %}" style="color:var(--maroon);font-weight:700;">Create an account (Get 15% Off)</a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="toast-banner" id="afwToast"></div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4>Aari Fashion World</h4>
+          <p style="font-size:0.86rem;line-height:1.6;">
+            Handcrafted bridal Aari-work blouses, Kanjeevaram &amp; printed sarees, bespoke tailoring, and everyday ethnic fashion delivered across India &amp; Singapore.
+          </p>
+        </div>
+        <div>
+          <h4>Shop &amp; Custom</h4>
+          <ul>
+            <li><a href="{% url 'catalog:product_list' %}">All Products</a></li>
+            <li><a href="{% url 'catalog:product_list' %}?tag=new">New Arrivals</a></li>
+            <li><a href="{% url 'catalog:product_list' %}?tag=budget">Budget Collections</a></li>
+            <li><a href="{% url 'catalog:product_list' %}?tag=premium">Bridal &amp; Premium</a></li>
+            <li><a href="{% url 'bookings:studio' %}">Custom Blouse Booking</a></li>
+            <li><a href="{% url 'bookings:track' %}">Track Custom Booking</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Customer Care &amp; Policies</h4>
+          <ul>
+            <li><a href="{% url 'policy_page' 'shipping' %}">Shipping Policy (India &amp; SG)</a></li>
+            <li><a href="{% url 'policy_page' 'returns' %}">Returns &amp; Cancellation</a></li>
+            <li><a href="{% url 'policy_page' 'privacy' %}">Privacy &amp; Consent</a></li>
+            <li><a href="{% url 'policy_page' 'terms' %}">Terms of Service</a></li>
+            <li><a href="{% url 'about_page' %}">About Our Artisans</a></li>
+            <li><a href="{% url 'contact_page' %}">Contact Support</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Boutique Studios</h4>
+          <ul style="font-size:0.84rem;">
+            <li><strong>Chennai Studio:</strong> T. Nagar, Chennai 600017, India</li>
+            <li><strong>Singapore Desk:</strong> Little India Arcade, 217877, Singapore</li>
+            <li><strong>Email:</strong> care@aarifashionworld.example</li>
+            <li><strong>Hours:</strong> Mon–Sat, 10:00 AM – 8:00 PM IST/SGT</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Aari Fashion World. All rights reserved.</span>
+        <span>Currencies: ₹ INR &amp; S$ SGD • Secured Checkout</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="static/js/app.js"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

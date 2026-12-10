@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}Razorpay Checkout — {{ order.order_number }}{% endblock %}
+
+{% block content %}
+<div class="container section" style="max-width:720px;">
+  <div class="card" style="border-top:5px solid var(--maroon);">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <span class="status-chip warn">
+        {% if razorpay_configured %}Razorpay Standard Checkout{% else %}Local Razorpay Test Simulator{% endif %}
+      </span>
+      <span class="status-chip ok">Selected: {{ order.get_payment_method_display }}</span>
+    </div>
+
+    <h1 style="margin:10px 0 6px;color:var(--maroon-dark);">Complete Payment</h1>
+    <p style="color:var(--muted);margin-top:0;">
+      Order <strong>{{ order.order_number }}</strong> • Payable Amount: <strong>{% money order.total_inr %}</strong>
+    </p>
+
+    <div style="background:var(--surface-alt);padding:12px 14px;border-radius:10px;font-size:0.86rem;margin-bottom:18px;">
+      <div><strong>Razorpay Order ID:</strong> {{ order.razorpay_order_id }}</div>
+      <div><strong>Gateway Currency:</strong> {{ gateway_currency }} ({{ amount_subunits }} subunits)</div>
+      <div><strong>Deliver To:</strong> {{ order.shipping_full_name }}, {{ order.shipping_city }} ({{ order.shipping_country }})</div>
+    </div>
+
+    <!-- Switch Payment Method Strip -->
+    <div style="margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+      <div style="font-size:0.84rem;font-weight:700;color:var(--maroon-dark);margin-bottom:8px;">Switch Payment Option:</div>
+      <form method="post" action="{% url 'orders:switch_payment_method' order.order_number %}" style="display:flex;gap:8px;flex-wrap:wrap;">
+        {% csrf_token %}
+        <button type="submit" name="payment_method" value="UPI" class="btn btn-sm {% if order.payment_method == 'UPI' %}btn-primary{% else %}btn-outline{% endif %}">UPI Payment</button>
+        <button type="submit" name="payment_method" value="NETBANKING" class="btn btn-sm {% if order.payment_method == 'NETBANKING' %}btn-primary{% else %}btn-outline{% endif %}">Net Banking</button>
+        <button type="submit" name="payment_method" value="CARD" class="btn btn-sm {% if order.payment_method == 'CARD' %}btn-primary{% else %}btn-outline{% endif %}">Card / Wallet</button>
+        {% if cod_eligible %}
+          <button type="submit" name="payment_method" value="COD" class="btn btn-sm btn-gold">
+            Switch to COD (+{% money cod_fee_preview %})
+          </button>
+        {% else %}
+          <span style="font-size:0.78rem;color:var(--muted);align-self:center;">(COD unavailable: {{ cod_reason }})</span>
+        {% endif %}
+      </form>
+    </div>
+
+    <form id="razorpayVerifyForm" method="post" action="{% url 'orders:verify_payment' %}">
+      {% csrf_token %}
+      <input type="hidden" name="order_number" value="{{ order.order_number }}">
+      <input type="hidden" name="payment_method" value="{{ order.payment_method }}">
+      <input type="hidden" name="razorpay_order_id" id="rzp_order_id" value="{{ order.razorpay_order_id }}">
+      <input type="hidden" name="razorpay_payment_id" id="rzp_payment_id" value="{{ sim_payment_id }}">
+      <input type="hidden" name="razorpay_signature" id="rzp_signature" value="{{ sim_signature }}">
+
+      {% if razorpay_configured %}
+        <button id="rzpPayBtn" type="button" class="btn btn-primary" style="width:100%;">
+          Pay {% money order.total_inr %} via Razorpay ({{ order.get_payment_method_display }})
+        </button>
+      {% else %}
+        <div style="border:1px dashed var(--gold-dark);padding:14px;border-radius:10px;margin-bottom:16px;font-size:0.85rem;background:#fffaf0;">
+          <strong>Local Test Simulator Active:</strong> Razorpay API keys are not set in <code>.env</code>. Test channel validation and server-side HMAC signature verification below.
+        </div>
+
+        {% if order.payment_method == "UPI" %}
+          <div class="form-field">
+            <label for="simUpiInput">Enter UPI ID (Validated Server-Side)</label>
+            <input id="simUpiInput" type="text" name="upi_vpa" required placeholder="e.g. priya@okicici or 9876543210@ybl" pattern="^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$">
+            <small style="color:var(--muted);">Supported handles: @okicici, @oksbi, @okaxis, @ybl, @paytm, @upi</small>
+          </div>
+        {% elif order.payment_method == "NETBANKING" %}
+          <div class="form-field">
+            <label for="simBankSelect">Select Your Bank (Validated Server-Side)</label>
+            <select id="simBankSelect" name="bank_code" required>
+              <option value="">-- Choose Bank --</option>
+              {% for code, label in banks.items %}
+                <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        {% else %}
+          <div style="background:var(--surface-alt);padding:12px;border-radius:8px;margin-bottom:14px;font-size:0.86rem;">
+            <strong>Test Card / Wallet Checkout:</strong> Simulates Visa/Mastercard 3DS authorization without storing any card details on server.
+          </div>
+        {% endif %}
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">
+            Verify &amp; Pay {% money order.total_inr %} ({{ order.get_payment_method_display }})
+          </button>
+          <button type="button" id="simFailBtn" class="btn btn-outline" style="color:var(--danger);border-color:var(--danger);">
+            Simulate Failed Payment
+          </button>
+        </div>
+      {% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if razorpay_configured %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+document.getElementById("rzpPayBtn").addEventListener("click", function () {
+  const methodMap = { "UPI": "upi", "NETBANKING": "netbanking", "CARD": "card" };
+  const preferred = methodMap["{{ order.payment_method }}"] || "upi";
+  const options = {
+    key: "{{ razorpay_key_id }}",
+    amount: "{{ amount_subunits }}",
+    currency: "{{ gateway_currency }}",
+    name: "Aari Fashion World",
+    description: "Order {{ order.order_number }}",
+    order_id: "{{ order.razorpay_order_id }}",
+    prefill: {
+      name: "{{ order.shipping_full_name|escapejs }}",
+      email: "{{ request.user.email|escapejs }}",
+      contact: "{{ order.shipping_phone|escapejs }}",
+      method: preferred
+    },
+    theme: { color: "#6B0F2B" },
+    handler: function (response) {
+      document.getElementById("rzp_order_id").value = response.razorpay_order_id;
+      document.getElementById("rzp_payment_id").value = response.razorpay_payment_id;
+      document.getElementById("rzp_signature").value = response.razorpay_signature;
+      document.getElementById("razorpayVerifyForm").submit();
+    }
+  };
+  const rzp = new Razorpay(options);
+  rzp.on("payment.failed", function (resp) {
+    const fd = new FormData();
+    fd.append("order_number", "{{ order.order_number }}");
+    fd.append("reason", resp.error ? resp.error.description : "Payment failed");
+    fd.append("csrfmiddlewaretoken", "{{ csrf_token }}");
+    fetch("{% url 'orders:payment_failed' %}", { method: "POST", body: fd })
+      .then(() => window.location.reload());
+  });
+  rzp.open();
+});
+</script>
+{% else %}
+<script>
+const simFailBtn = document.getElementById("simFailBtn");
+if (simFailBtn) {
+  simFailBtn.addEventListener("click", function () {
+    const fd = new FormData();
+    fd.append("order_number", "{{ order.order_number }}");
+    fd.append("reason", "Simulated {{ order.payment_method }} failure from checkout test console");
+    fd.append("csrfmiddlewaretoken", "{{ csrf_token }}");
+    fetch("{% url 'orders:payment_failed' %}", { method: "POST", body: fd })
+      .then(() => window.location.reload());
+  });
+}
+</script>
+{% endif %}
+{% endblock %}

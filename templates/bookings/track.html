@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}Track Custom Blouse Booking — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section" style="max-width:680px;">
+  <div class="card">
+    <h1 style="margin-top:0;color:var(--maroon-dark);">Track Custom Blouse Booking</h1>
+    <form method="get" style="display:flex;gap:10px;margin-bottom:18px;">
+      <input type="text" name="code" value="{{ code }}" placeholder="Enter booking code (e.g. AARI-2612-AB12)" style="flex:1;padding:10px 14px;border-radius:8px;border:1.5px solid var(--border);">
+      <button type="submit" class="btn btn-primary">Track</button>
+    </form>
+
+    {% if booking %}
+      <div style="background:var(--surface-alt);padding:16px;border-radius:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>{{ booking.booking_code }}</strong>
+          <span class="status-chip ok">{{ booking.status }}</span>
+        </div>
+        <p style="margin:8px 0 0;font-size:0.9rem;">
+          Fabric: {{ booking.fabric }} • Sleeve: {{ booking.sleeve_pattern }}<br>
+          {% if booking.quoted_price_inr %}Quoted Estimate: <strong>{% money booking.quoted_price_inr %}</strong>{% endif %}
+        </p>
+      </div>
+    {% elif not_found %}
+      <div class="flash-msg error">No custom booking found with code "{{ code }}".</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

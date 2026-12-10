@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}Order History — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <h1 style="color:var(--maroon-dark);margin-top:0;">My Order History</h1>
+  <div class="card table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Order #</th>
+          <th>Date</th>
+          <th>Items</th>
+          <th>Method</th>
+          <th>Total</th>
+          <th>Payment</th>
+          <th>Order Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+          <tr>
+            <td><strong>{{ o.order_number }}</strong></td>
+            <td>{{ o.created_at|date:"d M Y" }}</td>
+            <td>{{ o.items.count }} item(s)</td>
+            <td>{{ o.payment_channel_detail|default:o.get_payment_method_display }}</td>
+            <td><strong>{% money o.total_inr %}</strong></td>
+            <td>
+              <span class="status-chip {% if o.payment_status == 'Paid' %}paid{% elif o.payment_status == 'Failed' %}failed{% else %}warn{% endif %}">{{ o.payment_status }}</span>
+            </td>
+            <td><span class="status-chip">{{ o.status }}</span></td>
+            <td>
+              <a href="{% url 'orders:order_detail' o.order_number %}" class="btn btn-outline btn-sm">Track / Manage</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="8" style="text-align:center;padding:28px;color:var(--muted);">You have not placed any orders yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

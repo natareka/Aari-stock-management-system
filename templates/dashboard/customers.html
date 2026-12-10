@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Customers — Staff Dashboard{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <h1 style="margin-top:0;color:var(--maroon-dark);">Registered Customers</h1>
+  {% include "dashboard/_nav.html" %}
+
+  <div class="card table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th>Email</th>
+          <th>Market</th>
+          <th>Referral Code</th>
+          <th>Consent (Email/SMS)</th>
+          <th>Orders</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in customers %}
+          <tr>
+            <td><strong>{{ c.first_name }} {{ c.last_name }}</strong> ({{ c.username }})</td>
+            <td>{{ c.email }}</td>
+            <td>{{ c.profile.preferred_market|default:"IN" }}</td>
+            <td>{{ c.profile.referral_code|default:"-" }}</td>
+            <td>Email: {{ c.profile.marketing_email_consent|yesno:"Yes,No" }} / SMS: {{ c.profile.marketing_sms_consent|yesno:"Yes,No" }}</td>
+            <td>{{ c.order_count }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6">No customer accounts found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

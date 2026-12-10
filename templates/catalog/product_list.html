@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+
+{% block title %}Shop Collections — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div style="display:grid;grid-template-columns:270px 1fr;gap:24px;align-items:start;" class="shop-layout">
+    <!-- Filter Sidebar -->
+    <aside class="card">
+      <h3 style="margin:0 0 14px;color:var(--maroon-dark);">Filter Products</h3>
+      <form method="get" action="{% url 'catalog:product_list' %}">
+        <div class="form-field">
+          <label>Search</label>
+          <input type="text" name="q" value="{{ filters.q }}" placeholder="Aari, Silk, Cotton...">
+        </div>
+        <div class="form-field">
+          <label>Category</label>
+          <select name="category">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+              <option value="{{ cat.slug }}" {% if filters.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Collection</label>
+          <select name="tag">
+            <option value="">All Collections</option>
+            <option value="new" {% if filters.tag == 'new' %}selected{% endif %}>New Arrivals</option>
+            <option value="bestseller" {% if filters.tag == 'bestseller' %}selected{% endif %}>Best Sellers</option>
+            <option value="budget" {% if filters.tag == 'budget' %}selected{% endif %}>Budget Collections</option>
+            <option value="premium" {% if filters.tag == 'premium' %}selected{% endif %}>Bridal &amp; Premium</option>
+            <option value="festival" {% if filters.tag == 'festival' %}selected{% endif %}>Festival Collections</option>
+            <option value="offers" {% if filters.tag == 'offers' %}selected{% endif %}>Special Offers &amp; Combos</option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Min Price (₹)</label>
+            <input type="number" name="min_price" value="{{ filters.min_price }}" placeholder="300">
+          </div>
+          <div class="form-field">
+            <label>Max Price (₹)</label>
+            <input type="number" name="max_price" value="{{ filters.max_price }}" placeholder="15000">
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Size</label>
+          <select name="size">
+            <option value="">Any Size</option>
+            {% for s in all_sizes %}
+              <option value="{{ s }}" {% if filters.size == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Colour</label>
+          <select name="color">
+            <option value="">Any Colour</option>
+            {% for c in all_colors %}
+              <option value="{{ c }}" {% if filters.color == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Sort By</label>
+          <select name="sort">
+            <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Newest First</option>
+            <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+            <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+            <option value="discount" {% if filters.sort == 'discount' %}selected{% endif %}>Biggest Discount</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="submit" class="btn btn-primary btn-sm" style="flex:1;">Apply</button>
+          <a href="{% url 'catalog:product_list' %}" class="btn btn-outline btn-sm">Reset</a>
+        </div>
+      </form>
+    </aside>
+
+    <!-- Results Grid -->
+    <div>
+      <div class="section-header">
+        <div>
+          <h2>Explore Our Fashion Catalogue</h2>
+          <p>Showing {{ page_obj.paginator.count }} handcrafted &amp; curated item(s)</p>
+        </div>
+      </div>
+
+      {% if page_obj %}
+        <div class="product-grid">
+          {% for product in page_obj %}
+            {% include "includes/product_card.html" with product=product %}
+          {% empty %}
+            <div class="card" style="grid-column:1/-1;text-align:center;padding:40px;">
+              <h3>No products matched your filters</h3>
+              <p style="color:var(--muted);">Try clearing your price or colour filters, or browse all collections.</p>
+              <a href="{% url 'catalog:product_list' %}" class="btn btn-primary">Show All Products</a>
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+          <div style="display:flex;justify-content:center;gap:10px;margin-top:24px;">
+            {% if page_obj.has_previous %}
+              <a class="btn btn-outline btn-sm" href="?page={{ page_obj.previous_page_number }}&q={{ filters.q }}&category={{ filters.category }}&tag={{ filters.tag }}&sort={{ filters.sort }}">← Previous</a>
+            {% endif %}
+            <span style="padding:6px 12px;font-weight:700;">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+              <a class="btn btn-outline btn-sm" href="?page={{ page_obj.next_page_number }}&q={{ filters.q }}&category={{ filters.category }}&tag={{ filters.tag }}&sort={{ filters.sort }}">Next →</a>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<style>
+@media (max-width: 900px) {
+  .shop-layout { grid-template-columns: 1fr !important; }
+}
+</style>
+{% endblock %}

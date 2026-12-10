@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}My Custom Blouse Bookings — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div class="section-header">
+    <div>
+      <h2>My Custom Blouse Bookings</h2>
+      <p>Track quotations, Aari embroidery, and stitching milestones</p>
+    </div>
+    <a href="{% url 'bookings:studio' %}" class="btn btn-primary btn-sm">New Custom Booking</a>
+  </div>
+  <div class="card table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Booking Code</th>
+          <th>Design</th>
+          <th>Fabric &amp; Sleeve</th>
+          <th>Quoted Price</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+          <tr>
+            <td><strong>{{ b.booking_code }}</strong></td>
+            <td>{{ b.design_template.name|default:"Custom Reference Design" }}</td>
+            <td>{{ b.fabric }} • {{ b.sleeve_pattern }}</td>
+            <td>{% if b.quoted_price_inr %}{% money b.quoted_price_inr %}{% else %}Awaiting Quote{% endif %}</td>
+            <td><span class="status-chip">{{ b.status }}</span></td>
+            <td><a href="{% url 'bookings:detail' b.booking_code %}" class="btn btn-outline btn-sm">View Details</a></td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" style="text-align:center;padding:28px;color:var(--muted);">No custom blouse bookings yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

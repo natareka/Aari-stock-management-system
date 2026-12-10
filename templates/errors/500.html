@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Something Went Wrong — Aari Fashion World{% endblock %}
+{% block content %}
+<div class="container section" style="max-width:560px;text-align:center;">
+  <div class="card">
+    <h1 style="color:var(--maroon-dark);">We're Fixing a Temporary Issue</h1>
+    <p style="color:var(--muted);">Our team has been notified. Please try again shortly.</p>
+    <a href="{% url 'catalog:home' %}" class="btn btn-primary">Back to Home</a>
+  </div>
+</div>
+{% endblock %}

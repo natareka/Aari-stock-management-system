@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}Order Management — Staff Dashboard{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <h1 style="margin-top:0;color:var(--maroon-dark);">Order Management</h1>
+  {% include "dashboard/_nav.html" %}
+
+  <div class="card table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Order #</th>
+          <th>Customer</th>
+          <th>Total</th>
+          <th>Payment</th>
+          <th>Update Status &amp; Tracking</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+          <tr>
+            <td><strong>{{ o.order_number }}</strong><br><small>{{ o.created_at|date:"d M Y" }}</small></td>
+            <td>{{ o.shipping_full_name }}<br><small>{{ o.user.email }} ({{ o.shipping_country }})</small></td>
+            <td>{% money o.total_inr %}</td>
+            <td><span class="status-chip {% if o.payment_status == 'Paid' %}paid{% elif o.payment_status == 'Failed' %}failed{% endif %}">{{ o.payment_status }}</span></td>
+            <td>
+              <form method="post" action="{% url 'dashboard:order_update' o.id %}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                {% csrf_token %}
+                <select name="status" style="padding:6px;border-radius:6px;border:1px solid var(--border);">
+                  {% for val, label in o.STATUS_CHOICES %}
+                    <option value="{{ val }}" {% if o.status == val %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+                <input type="text" name="courier_name" value="{{ o.courier_name }}" placeholder="Courier" style="width:110px;padding:6px;border-radius:6px;border:1px solid var(--border);">
+                <input type="text" name="tracking_number" value="{{ o.tracking_number }}" placeholder="Tracking ID" style="width:130px;padding:6px;border-radius:6px;border:1px solid var(--border);">
+                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5">No orders found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}Checkout — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <h1 style="color:var(--maroon-dark);margin-top:0;">Secure Checkout</h1>
+  <div style="display:grid;grid-template-columns:1.35fr 0.85fr;gap:24px;align-items:start;" class="checkout-layout">
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">1. Delivery Details (India &amp; Singapore)</h3>
+      <form method="post" id="checkoutForm">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="flash-msg error" style="margin-bottom:12px;">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="form-grid">
+          <div class="form-field">
+            <label>{{ form.shipping_full_name.label }}</label>
+            {{ form.shipping_full_name }}
+            {{ form.shipping_full_name.errors }}
+          </div>
+          <div class="form-field">
+            <label>{{ form.shipping_phone.label }}</label>
+            {{ form.shipping_phone }}
+            {{ form.shipping_phone.errors }}
+          </div>
+        </div>
+        <div class="form-field">
+          <label>{{ form.shipping_address.label }}</label>
+          {{ form.shipping_address }}
+          {{ form.shipping_address.errors }}
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>{{ form.shipping_city.label }}</label>
+            {{ form.shipping_city }}
+            {{ form.shipping_city.errors }}
+          </div>
+          <div class="form-field">
+            <label>{{ form.shipping_state.label }}</label>
+            {{ form.shipping_state }}
+          </div>
+          <div class="form-field">
+            <label>{{ form.shipping_postal_code.label }}</label>
+            {{ form.shipping_postal_code }}
+            {{ form.shipping_postal_code.errors }}
+          </div>
+          <div class="form-field">
+            <label>{{ form.shipping_country.label }}</label>
+            {{ form.shipping_country }}
+          </div>
+        </div>
+
+        <h3 style="margin:18px 0 10px;color:var(--maroon-dark);">2. Choose Payment Method</h3>
+        {{ form.payment_method.errors }}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">
+          {% for radio in form.payment_method %}
+            <label style="border:1.5px solid var(--border);border-radius:10px;padding:11px 12px;display:flex;align-items:flex-start;gap:8px;cursor:pointer;background:var(--surface-alt);">
+              {{ radio.tag }}
+              <div>
+                <strong style="font-size:0.88rem;color:var(--maroon-dark);">{{ radio.choice_label }}</strong>
+                {% if radio.data.value == "UPI" %}
+                  <div style="font-size:0.76rem;color:var(--muted);">Instant confirmation via GPay, PhonePe, Paytm or UPI ID</div>
+                {% elif radio.data.value == "NETBANKING" %}
+                  <div style="font-size:0.76rem;color:var(--muted);">HDFC, ICICI, SBI, Axis, Kotak &amp; more</div>
+                {% elif radio.data.value == "CARD" %}
+                  <div style="font-size:0.76rem;color:var(--muted);">Visa, Mastercard, RuPay, Amex via Razorpay</div>
+                {% elif radio.data.value == "COD" %}
+                  <div style="font-size:0.76rem;color:var(--muted);">India only (₹{{ cod_min|floatformat:0 }}–₹{{ cod_max|floatformat:0 }}). ₹{{ cod_fee|floatformat:0 }} fee (Free above ₹{{ cod_free_above|floatformat:0 }})</div>
+                {% endif %}
+              </div>
+            </label>
+          {% endfor %}
+        </div>
+
+        <div id="upiOptionBox" class="form-field" style="background:#fffaf0;padding:12px;border-radius:10px;border:1px solid var(--gold-light);">
+          <label>{{ form.upi_id.label }}</label>
+          {{ form.upi_id }}
+          {{ form.upi_id.errors }}
+        </div>
+
+        <div id="netbankingOptionBox" class="form-field" style="display:none;background:#fffaf0;padding:12px;border-radius:10px;border:1px solid var(--gold-light);">
+          <label>{{ form.netbanking_bank.label }}</label>
+          {{ form.netbanking_bank }}
+          {{ form.netbanking_bank.errors }}
+        </div>
+
+        <div id="codNoticeBox" class="flash-msg info" style="display:none;margin-bottom:12px;">
+          <strong>Cash on Delivery Rules:</strong> Available for India addresses on orders between ₹{{ cod_min|floatformat:0 }} and ₹{{ cod_max|floatformat:0 }} with a valid 10-digit Indian mobile number.
+        </div>
+
+        {% if summary.available_referral_inr > 0 %}
+          <div style="background:var(--surface-alt);padding:10px 14px;border-radius:8px;margin-bottom:12px;">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:700;color:var(--maroon-dark);">
+              {{ form.use_referral_credit }} Use my referral credit ({% money summary.available_referral_inr %} available)
+            </label>
+          </div>
+        {% endif %}
+        <div class="form-field">
+          <label>{{ form.notes.label }}</label>
+          {{ form.notes }}
+        </div>
+        <button type="submit" id="checkoutSubmitBtn" class="btn btn-primary" style="width:100%;">Continue to Payment</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">Bag Summary</h3>
+      {% for item in summary.items %}
+        <div style="display:flex;justify-content:space-between;font-size:0.88rem;padding:7px 0;border-bottom:1px solid var(--surface-alt);">
+          <span>{{ item.product.name }} &times; {{ item.quantity }}</span>
+          <strong>{% money item.line_total_inr %}</strong>
+        </div>
+      {% endfor %}
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:0.9rem;">
+        <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>{% money summary.subtotal_inr %}</span></div>
+        {% if summary.discount_inr > 0 %}
+          <div style="display:flex;justify-content:space-between;color:var(--success);"><span>Coupon</span><span>-{% money summary.discount_inr %}</span></div>
+        {% endif %}
+        <div style="display:flex;justify-content:space-between;"><span>Shipping</span><span>{% if summary.shipping_fee_inr == 0 %}FREE{% else %}{% money summary.shipping_fee_inr %}{% endif %}</span></div>
+        {% if summary.cod_fee_inr > 0 %}
+          <div style="display:flex;justify-content:space-between;"><span>COD Handling Fee</span><span>{% money summary.cod_fee_inr %}</span></div>
+        {% endif %}
+        <div style="display:flex;justify-content:space-between;font-size:1.12rem;font-weight:800;color:var(--maroon-dark);border-top:1px solid var(--border);padding-top:8px;">
+          <span>Payable Total</span><span>{% money summary.total_inr %}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+@media (max-width: 860px) {
+  .checkout-layout { grid-template-columns: 1fr !important; }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const radios = document.querySelectorAll("input[name='payment_method']");
+  const upiBox = document.getElementById("upiOptionBox");
+  const nbBox = document.getElementById("netbankingOptionBox");
+  const codBox = document.getElementById("codNoticeBox");
+  const submitBtn = document.getElementById("checkoutSubmitBtn");
+
+  function syncPaymentFields() {
+    const selected = document.querySelector("input[name='payment_method']:checked");
+    const val = selected ? selected.value : "UPI";
+    if (upiBox) upiBox.style.display = val === "UPI" ? "flex" : "none";
+    if (nbBox) nbBox.style.display = val === "NETBANKING" ? "flex" : "none";
+    if (codBox) codBox.style.display = val === "COD" ? "block" : "none";
+    if (submitBtn) {
+      submitBtn.textContent = val === "COD" ? "Place Cash on Delivery Order" : "Continue to Razorpay Payment";
+    }
+  }
+  radios.forEach((r) => r.addEventListener("change", syncPaymentFields));
+  syncPaymentFields();
+});
+</script>
+{% endblock %}

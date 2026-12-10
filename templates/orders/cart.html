@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}Shopping Bag — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <h1 style="color:var(--maroon-dark);margin-top:0;">Your Shopping Bag</h1>
+
+  {% if summary.items %}
+    <div style="display:grid;grid-template-columns:1.5fr 0.9fr;gap:24px;align-items:start;" class="cart-layout">
+      <div class="card">
+        {% for item in summary.items %}
+          <div style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+            <a href="{{ item.product.get_absolute_url }}" style="width:76px;height:96px;flex-shrink:0;border-radius:8px;overflow:hidden;background:var(--surface-alt);">
+              {% if item.product.primary_image %}
+                <img src="{{ item.product.primary_image.image.url }}" alt="{{ item.product.name }}" style="width:100%;height:100%;object-fit:cover;">
+              {% endif %}
+            </a>
+            <div style="flex:1;min-width:180px;">
+              <a href="{{ item.product.get_absolute_url }}" style="font-weight:700;color:var(--maroon-dark);">{{ item.product.name }}</a>
+              <div style="font-size:0.82rem;color:var(--muted);">
+                {% if item.variant %}Size: {{ item.variant.size }} • Colour: {{ item.variant.color_name }}{% endif %}
+              </div>
+              <div style="font-weight:700;margin-top:4px;">{% money item.unit_price_inr %} each</div>
+            </div>
+            <form method="post" action="{% url 'orders:cart_update' item.id %}" style="display:flex;gap:6px;align-items:center;">
+              {% csrf_token %}
+              <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="10" style="width:62px;padding:6px;border-radius:6px;border:1px solid var(--border);">
+              <button type="submit" class="btn btn-outline btn-sm">Update</button>
+              <button type="submit" name="action" value="remove" class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);">Remove</button>
+            </form>
+            <div style="font-weight:800;min-width:90px;text-align:right;">{% money item.line_total_inr %}</div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;color:var(--maroon-dark);">Order Summary</h3>
+        <form method="post" action="{% url 'orders:apply_coupon' %}" style="display:flex;gap:8px;margin-bottom:14px;">
+          {% csrf_token %}
+          <input type="text" name="coupon_code" value="{{ cart.coupon_code }}" placeholder="Enter coupon (e.g. WELCOME15)" style="flex:1;padding:9px 12px;border-radius:8px;border:1.5px solid var(--border);">
+          <button type="submit" class="btn btn-outline btn-sm">Apply</button>
+        </form>
+        {% if summary.coupon_error %}
+          <div class="flash-msg error" style="margin-bottom:10px;">{{ summary.coupon_error }}</div>
+        {% endif %}
+        {% if active_coupons %}
+          <div style="font-size:0.78rem;color:var(--muted);margin-bottom:14px;">
+            Available codes:
+            {% for c in active_coupons %}
+              <span class="status-chip">{{ c.code }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:0.92rem;border-top:1px solid var(--border);padding-top:12px;">
+          <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><strong>{% money summary.subtotal_inr %}</strong></div>
+          {% if summary.discount_inr > 0 %}
+            <div style="display:flex;justify-content:space-between;color:var(--success);"><span>Coupon Discount</span><strong>-{% money summary.discount_inr %}</strong></div>
+          {% endif %}
+          <div style="display:flex;justify-content:space-between;">
+            <span>Shipping ({{ active_market }})</span>
+            <strong>{% if summary.shipping_fee_inr == 0 %}FREE{% else %}{% money summary.shipping_fee_inr %}{% endif %}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:1.15rem;border-top:1px solid var(--border);padding-top:10px;color:var(--maroon-dark);">
+            <strong>Total</strong>
+            <strong>{% money summary.total_inr %}</strong>
+          </div>
+        </div>
+
+        <a href="{% url 'orders:checkout' %}" class="btn btn-primary" style="width:100%;margin-top:16px;">Proceed to Checkout</a>
+      </div>
+    </div>
+  {% else %}
+    <div class="card" style="text-align:center;padding:48px;">
+      <h3>Your shopping bag is empty</h3>
+      <p style="color:var(--muted);">Discover handcrafted Aari-work blouses, sarees, and festive collections.</p>
+      <a href="{% url 'catalog:product_list' %}" class="btn btn-primary">Shop Now</a>
+    </div>
+  {% endif %}
+</div>
+
+<style>
+@media (max-width: 900px) {
+  .cart-layout { grid-template-columns: 1fr !important; }
+}
+</style>
+{% endblock %}

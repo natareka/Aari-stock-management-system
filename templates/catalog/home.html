@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+
+{% block content %}
+<!-- Hero Banner Carousel -->
+<section class="hero-section">
+  <div class="container">
+    <div class="hero-carousel">
+      <div class="hero-track" id="heroTrack">
+        {% for banner in banners %}
+          <div class="hero-slide">
+            <div class="hero-copy">
+              <span class="hero-badge">{{ banner.badge_text }}</span>
+              <h1>{{ banner.title }}</h1>
+              <p>{{ banner.subtitle }}</p>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                <a href="{{ banner.cta_url }}" class="btn btn-gold">{{ banner.cta_label }}</a>
+                <a href="{% url 'bookings:studio' %}" class="btn btn-outline" style="background:transparent;color:#fff;border-color:rgba(212,175,55,0.7);">Book Custom Aari Blouse</a>
+              </div>
+            </div>
+            <div class="hero-visual">
+              {% if banner.image %}
+                <img src="{{ banner.image.url }}" alt="{{ banner.title }}">
+              {% endif %}
+            </div>
+          </div>
+        {% empty %}
+          <div class="hero-slide">
+            <div class="hero-copy">
+              <span class="hero-badge">Royal Heritage</span>
+              <h1>Handcrafted Aari Blouses &amp; Silk Sarees</h1>
+              <p>From everyday budget sarees to bespoke bridal maggam couture, delivered across India &amp; Singapore.</p>
+              <a href="{% url 'catalog:product_list' %}" class="btn btn-gold">Explore Collections</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      {% if banners|length > 1 %}
+        <button class="hero-arrow prev" id="heroPrev" type="button" aria-label="Previous Slide">‹</button>
+        <button class="hero-arrow next" id="heroNext" type="button" aria-label="Next Slide">›</button>
+        <div class="hero-dots">
+          {% for banner in banners %}
+            <button class="hero-dot {% if forloop.first %}active{% endif %}" type="button" aria-label="Slide {{ forloop.counter }}"></button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- 8 Product Categories -->
+<section class="section reveal">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Shop by Category</h2>
+        <p>8 curated categories crafted for daily wear, festive celebrations, and bridal grandeur</p>
+      </div>
+      <a href="{% url 'catalog:product_list' %}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    <div class="category-grid">
+      {% for cat in categories %}
+        <a href="{{ cat.get_absolute_url }}" class="category-card">
+          {% if cat.image %}
+            <img src="{{ cat.image.url }}" alt="{{ cat.name }}">
+          {% endif %}
+          <span>{{ cat.name }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- 8 Independent Product Carousels -->
+{% for carousel in carousels %}
+  {% if carousel.products %}
+    <section class="section reveal">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2>{{ carousel.title }}</h2>
+            <p>{{ carousel.subtitle }}</p>
+          </div>
+          <div class="carousel-controls">
+            <button class="carousel-btn" type="button" data-carousel-btn="track-{{ carousel.id }}" data-dir="-1" aria-label="Scroll Left">‹</button>
+            <button class="carousel-btn" type="button" data-carousel-btn="track-{{ carousel.id }}" data-dir="1" aria-label="Scroll Right">›</button>
+            <a href="{{ carousel.view_all }}" class="btn btn-outline btn-sm">View All</a>
+          </div>
+        </div>
+        <div class="product-carousel-track" id="track-{{ carousel.id }}">
+          {% for product in carousel.products %}
+            {% include "includes/product_card.html" with product=product %}
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    {% if forloop.counter == 3 %}
+      <!-- Mid-Page Custom Blouse Booking Spotlight -->
+      <section class="section reveal">
+        <div class="container">
+          <div class="promo-cta-box">
+            <div>
+              <span class="hero-badge" style="margin-bottom:8px;">Bespoke Tailoring Studio</span>
+              <h2 style="margin:0 0 8px;color:var(--gold-light);">Want a Custom Aari-Work Blouse Stitched to Your Exact Measurements?</h2>
+              <p style="margin:0;color:rgba(255,250,245,0.9);max-width:680px;">
+                Upload your saree or reference blouse photo, choose bridal zardosi, peacock, or kasab motifs, select silk or velvet fabric, and request a quotation or book instantly.
+              </p>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;flex-shrink:0;">
+              <a href="{% url 'bookings:studio' %}" class="btn btn-gold">Design My Blouse</a>
+              <a href="{% url 'bookings:track' %}" class="btn btn-outline" style="background:transparent;color:#fff;border-color:var(--gold-light);">Track Booking</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    {% endif %}
+  {% endif %}
+{% endfor %}
+
+<!-- Customer Reviews -->
+<section class="section reveal">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Loved by Brides &amp; Fashion Lovers</h2>
+        <p>Verified reviews across India &amp; Singapore</p>
+      </div>
+    </div>
+    <div class="product-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));">
+      {% for rev in featured_reviews %}
+        <div class="card">
+          <div style="color:var(--gold-dark);font-weight:800;margin-bottom:6px;">
+            {% for i in "12345" %}{% if forloop.counter <= rev.rating %}★{% else %}☆{% endif %}{% endfor %}
+            {% if rev.is_verified_purchase %}<span class="status-chip ok" style="margin-left:6px;">Verified</span>{% endif %}
+          </div>
+          <h4 style="margin:0 0 6px;color:var(--maroon-dark);">{{ rev.title }}</h4>
+          <p style="margin:0 0 10px;font-size:0.88rem;color:var(--muted);">"{{ rev.comment }}"</p>
+          <div style="font-size:0.78rem;font-weight:700;color:var(--ink);">
+            — {{ rev.user.first_name|default:rev.user.username }} on
+            <a href="{{ rev.product.get_absolute_url }}" style="color:var(--maroon);text-decoration:underline;">{{ rev.product.name }}</a>
+          </div>
+        </div>
+      {% empty %}
+        <div class="card">
+          <strong>★★★★★ "Exquisite bridal Aari embroidery!"</strong>
+          <p style="font-size:0.88rem;color:var(--muted);">Perfect fitting and fast delivery to Singapore. The maroon raw silk and gold zardosi work looked royal.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Newsletter Subscription -->
+<section class="section reveal">
+  <div class="container">
+    <div class="card" style="background:linear-gradient(135deg,#fff,#fdf4e7);border:1.5px solid var(--gold);display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;">
+      <div>
+        <h3 style="margin:0 0 4px;color:var(--maroon-dark);">Join the Aari Fashion Insider Circle</h3>
+        <p style="margin:0;color:var(--muted);font-size:0.9rem;">Get early access to Diwali &amp; Deepavali collections, combo deals, and a 15% welcome code.</p>
+      </div>
+      <form method="post" action="{% url 'catalog:newsletter_subscribe' %}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        {% csrf_token %}
+        <input type="email" name="email" required placeholder="Enter your email address" style="padding:10px 14px;border-radius:8px;border:1.5px solid var(--border);min-width:250px;">
+        <label style="font-size:0.8rem;display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" name="consented" checked required> I consent to promotional updates
+        </label>
+        <button type="submit" class="btn btn-primary">Subscribe</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

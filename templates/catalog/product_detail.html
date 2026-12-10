@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+
+{% block title %}{{ product.name }} — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div style="font-size:0.84rem;color:var(--muted);margin-bottom:14px;">
+    <a href="{% url 'catalog:home' %}">Home</a> /
+    <a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a> /
+    <span>{{ product.name }}</span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1.1fr;gap:28px;align-items:start;" class="detail-grid">
+    <!-- Gallery -->
+    <div class="card">
+      <div style="aspect-ratio:4/5;overflow:hidden;border-radius:10px;background:var(--surface-alt);margin-bottom:12px;">
+        {% if product.primary_image %}
+          <img id="mainProductImage" src="{{ product.primary_image.image.url }}" alt="{{ product.name }}" style="width:100%;height:100%;object-fit:cover;">
+        {% endif %}
+      </div>
+      {% if product.images.count > 1 %}
+        <div style="display:flex;gap:10px;overflow-x:auto;">
+          {% for img in product.images.all %}
+            <img src="{{ img.image.url }}" alt="{{ img.alt_text }}" onclick="document.getElementById('mainProductImage').src=this.src" style="width:72px;height:86px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid var(--border);">
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Product Info -->
+    <div class="card">
+      <span class="product-cat">{{ product.category.name }} • SKU {{ product.sku }}</span>
+      <h1 style="margin:6px 0 8px;color:var(--maroon-dark);font-size:1.75rem;">{{ product.name }}</h1>
+      <div class="rating-pill" style="margin-bottom:12px;">★ {{ product.average_rating }} • {{ product.review_count }} Customer Review(s)</div>
+
+      <div class="price-row" style="margin-bottom:14px;">
+        <span class="price-now" style="font-size:1.65rem;">{% money product.discounted_price_inr %}</span>
+        {% if product.discount_percent > 0 %}
+          <span class="price-was" style="font-size:1rem;">{% money product.price_inr %}</span>
+          <span class="status-chip ok">Save {{ product.discount_percent }}%</span>
+        {% endif %}
+      </div>
+
+      <p style="color:var(--muted);">{{ product.short_description }}</p>
+      <p>{{ product.description }}</p>
+
+      <div style="background:var(--surface-alt);padding:12px 14px;border-radius:10px;font-size:0.86rem;margin-bottom:16px;">
+        <div><strong>Fabric:</strong> {{ product.fabric|default:"Signature Ethnic Blend" }}</div>
+        <div><strong>Care:</strong> {{ product.care_instructions }}</div>
+        <div><strong>Availability:</strong> {% if product.stock > 0 %}<span style="color:var(--success);font-weight:700;">In Stock ({{ product.stock }} available)</span>{% else %}<span style="color:var(--danger);">Out of Stock</span>{% endif %}</div>
+      </div>
+
+      <form method="post" action="{% url 'orders:cart_add' product.id %}" class="js-ajax-cart">
+        {% csrf_token %}
+        {% if product.variants.all %}
+          <div class="form-field">
+            <label for="variantSelect">Select Size &amp; Colour</label>
+            <select name="variant_id" id="variantSelect">
+              {% for v in product.variants.all %}
+                <option value="{{ v.id }}">{{ v.size }} — {{ v.color_name }} ({{ v.stock }} left)</option>
+              {% endfor %}
+            </select>
+          </div>
+        {% endif %}
+        <div class="form-field" style="max-width:140px;">
+          <label for="qtyInput">Quantity</label>
+          <input id="qtyInput" type="number" name="quantity" value="1" min="1" max="10">
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;">
+          <button type="submit" class="btn btn-primary" style="flex:1;min-width:180px;">Add to Shopping Bag</button>
+          <a href="{% url 'bookings:studio' %}" class="btn btn-gold">Need Custom Stitching?</a>
+        </div>
+      </form>
+
+      <form method="post" action="{% url 'catalog:wishlist_toggle' product.id %}" style="margin-top:10px;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline btn-sm">
+          {% if product.id in wishlist_product_ids %}♥ Saved in Wishlist{% else %}♡ Save to Wishlist{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reviews Section -->
+  <section class="section">
+    <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:24px;" class="detail-grid">
+      <div class="card">
+        <h3 style="margin-top:0;color:var(--maroon-dark);">Customer Reviews</h3>
+        {% for rev in product.reviews.all %}
+          <div style="border-bottom:1px solid var(--border);padding:12px 0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>{{ rev.title }}</strong>
+              <span style="color:var(--gold-dark);font-weight:700;">★ {{ rev.rating }}/5</span>
+            </div>
+            <p style="margin:6px 0;font-size:0.9rem;">{{ rev.comment }}</p>
+            <small style="color:var(--muted);">By {{ rev.user.first_name|default:rev.user.username }} • {{ rev.created_at|date:"d M Y" }} {% if rev.is_verified_purchase %}(Verified Purchase){% endif %}</small>
+          </div>
+        {% empty %}
+          <p style="color:var(--muted);">No reviews yet. Be the first to review this piece!</p>
+        {% endfor %}
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;color:var(--maroon-dark);">Write a Review</h3>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="submit_review">
+          {% for field in review_form %}
+            <div class="form-field">
+              <label>{{ field.label }}</label>
+              {{ field }}
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-primary btn-sm">Publish Review</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  {% if related_products %}
+    <section class="section">
+      <h2 style="color:var(--maroon-dark);">You May Also Love</h2>
+      <div class="product-grid">
+        {% for rp in related_products %}
+          {% include "includes/product_card.html" with product=rp %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+
+<style>
+@media (max-width: 860px) {
+  .detail-grid { grid-template-columns: 1fr !important; }
+}
+</style>
+{% endblock %}

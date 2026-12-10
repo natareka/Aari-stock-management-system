@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}Manage Products — Staff Dashboard{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <h1 style="margin:0;color:var(--maroon-dark);">Products &amp; Inventory</h1>
+    <a href="{% url 'dashboard:product_create' %}" class="btn btn-primary btn-sm">+ Add New Product</a>
+  </div>
+  {% include "dashboard/_nav.html" %}
+
+  <div class="card table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>SKU</th>
+          <th>Product</th>
+          <th>Category</th>
+          <th>Price (INR)</th>
+          <th>Discount</th>
+          <th>Stock</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+          <tr>
+            <td>{{ p.sku }}</td>
+            <td><strong>{{ p.name }}</strong></td>
+            <td>{{ p.category.name }}</td>
+            <td>₹{{ p.price_inr }}</td>
+            <td>{{ p.discount_percent }}%</td>
+            <td>{{ p.stock }}</td>
+            <td><span class="status-chip {% if p.is_active %}ok{% else %}err{% endif %}">{% if p.is_active %}Active{% else %}Archived{% endif %}</span></td>
+            <td style="display:flex;gap:6px;">
+              <a href="{% url 'dashboard:product_edit' p.id %}" class="btn btn-outline btn-sm">Edit</a>
+              {% if p.is_active %}
+                <form method="post" action="{% url 'dashboard:product_delete' p.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);">Archive</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

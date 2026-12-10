@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Payments & Email/SMS Status — Staff Dashboard{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <h1 style="margin-top:0;color:var(--maroon-dark);">Payment Monitoring &amp; Email / SMS Status</h1>
+  {% include "dashboard/_nav.html" %}
+
+  <div class="card table-wrap" style="margin-bottom:22px;">
+    <h3 style="margin-top:0;color:var(--maroon-dark);">Razorpay Payment Attempt Logs</h3>
+    <table class="data-table">
+      <thead><tr><th>Order #</th><th>Method / Channel</th><th>RZP Order ID</th><th>RZP Payment ID</th><th>Amount (INR)</th><th>Status</th><th>Reason</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for p in payment_logs %}
+          <tr>
+            <td>{{ p.order.order_number }}</td>
+            <td>{{ p.payment_channel|default:p.payment_method }}</td>
+            <td>{{ p.razorpay_order_id|default:"-" }}</td>
+            <td>{{ p.razorpay_payment_id|default:"-" }}</td>
+            <td>₹{{ p.amount_inr }}</td>
+            <td><span class="status-chip {% if p.status == 'VERIFIED' or p.status == 'WEBHOOK_VERIFIED' or p.status == 'COD_CONFIRMED' %}paid{% elif p.status == 'FAILED' %}failed{% endif %}">{{ p.status }}</span></td>
+            <td>{{ p.error_reason|default:"-" }}</td>
+            <td>{{ p.created_at|date:"d M H:i" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8">No payment attempts logged yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card table-wrap">
+    <h3 style="margin-top:0;color:var(--maroon-dark);">Email &amp; SMS Dispatch Logs</h3>
+    <table class="data-table">
+      <thead><tr><th>Channel</th><th>Event</th><th>Recipient (Masked)</th><th>Status</th><th>Provider Info</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for n in notification_logs %}
+          <tr>
+            <td><strong>{{ n.channel }}</strong></td>
+            <td>{{ n.event_type }}</td>
+            <td>{{ n.recipient }}</td>
+            <td><span class="status-chip {% if n.status == 'SENT' %}ok{% elif n.status == 'FAILED' %}err{% else %}warn{% endif %}">{{ n.status }}</span></td>
+            <td>{{ n.error_message|default:n.provider_response }}</td>
+            <td>{{ n.created_at|date:"d M H:i" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6">No notification logs yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

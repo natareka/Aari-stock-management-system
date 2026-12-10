@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Promotions & Announcements — Staff Dashboard{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <h1 style="margin-top:0;color:var(--maroon-dark);">Discounts, Coupons &amp; Promotional Blasts</h1>
+  {% include "dashboard/_nav.html" %}
+
+  <div class="form-grid" style="align-items:start;">
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">Create New Coupon</h3>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_coupon">
+        {% for field in coupon_form %}
+          <div class="form-field">
+            {% if field.field.widget.input_type == "checkbox" %}
+              <label style="display:flex;align-items:center;gap:8px;">{{ field }} {{ field.label }}</label>
+            {% else %}
+              <label>{{ field.label }}</label>
+              {{ field }}
+            {% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-sm">Create Coupon</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">Send Collection / Promo Announcement</h3>
+      <p style="font-size:0.84rem;color:var(--muted);">Strictly sent only to customers and newsletter subscribers who opted into marketing consent.</p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="send_blast">
+        <div class="form-field">
+          <label>Announcement Type</label>
+          <select name="event_type">
+            <option value="new_collection_announcement">New Collection Launch</option>
+            <option value="festival_offer">Festival Sale Offer</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Subject</label>
+          <input type="text" name="subject" required placeholder="Diwali Royal Aari Collection is Live!">
+        </div>
+        <div class="form-field">
+          <label>Message</label>
+          <textarea name="body" rows="4" required placeholder="Use code FESTIVE20 for 20% off our new Kanjeevaram &amp; Aari blouse drop..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-gold btn-sm">Send to Consented Subscribers</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card table-wrap" style="margin-top:20px;">
+    <h3 style="margin-top:0;color:var(--maroon-dark);">Active &amp; Past Coupons</h3>
+    <table class="data-table">
+      <thead><tr><th>Code</th><th>Title</th><th>Value</th><th>Min Order</th><th>Used</th><th>Active</th></tr></thead>
+      <tbody>
+        {% for c in coupons %}
+          <tr>
+            <td><strong>{{ c.code }}</strong></td>
+            <td>{{ c.title }}</td>
+            <td>{{ c.value }} ({{ c.discount_type }})</td>
+            <td>₹{{ c.min_order_inr }}</td>
+            <td>{{ c.times_used }} / {{ c.usage_limit }}</td>
+            <td><span class="status-chip {% if c.is_active %}ok{% else %}err{% endif %}">{{ c.is_active|yesno:"Active,Inactive" }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

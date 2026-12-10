@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}My Account — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+    <div>
+      <h1 style="margin:0;color:var(--maroon-dark);">My Account</h1>
+      <p style="margin:4px 0 0;color:var(--muted);">Referral Code: <strong>{{ profile.referral_code }}</strong> • Wallet Credit: <strong>{% money profile.referral_credit_inr %}</strong></p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a href="{% url 'orders:order_history' %}" class="btn btn-outline btn-sm">Order History</a>
+      <a href="{% url 'bookings:list' %}" class="btn btn-outline btn-sm">My Custom Bookings</a>
+    </div>
+  </div>
+
+  <div class="form-grid" style="align-items:start;">
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">Profile &amp; Communication Preferences</h3>
+      <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="form-field">
+            {% if field.field.widget.input_type == "checkbox" %}
+              <label style="display:flex;align-items:center;gap:8px;">{{ field }} {{ field.label }}</label>
+            {% else %}
+              <label>{{ field.label }}</label>
+              {{ field }}
+            {% endif %}
+            {{ field.errors }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Save Preferences</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">Saved Delivery Addresses</h3>
+      {% for addr in addresses %}
+        <div style="border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>{{ addr.full_name }}</strong>
+            {% if addr.is_default %}<span class="status-chip ok">Default</span>{% endif %}
+          </div>
+          <div style="font-size:0.86rem;color:var(--muted);margin:4px 0;">
+            {{ addr.address_line_1 }} {{ addr.address_line_2 }}, {{ addr.city }} {{ addr.state }} {{ addr.postal_code }}, {{ addr.get_country_display }}<br>
+            Phone: {{ addr.phone }}
+          </div>
+          <div style="display:flex;gap:8px;margin-top:6px;">
+            {% if not addr.is_default %}
+              <form method="post" action="{% url 'accounts:address_default' addr.id %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">Set Default</button></form>
+            {% endif %}
+            <form method="post" action="{% url 'accounts:address_delete' addr.id %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">Delete</button></form>
+          </div>
+        </div>
+      {% empty %}
+        <p style="color:var(--muted);">No addresses saved yet.</p>
+      {% endfor %}
+
+      <h4 style="margin:18px 0 10px;color:var(--maroon-dark);">Add New Address</h4>
+      <form method="post" action="{% url 'accounts:address_add' %}">
+        {% csrf_token %}
+        {% for field in address_form %}
+          <div class="form-field">
+            {% if field.field.widget.input_type == "checkbox" %}
+              <label style="display:flex;align-items:center;gap:8px;">{{ field }} {{ field.label }}</label>
+            {% else %}
+              <label>{{ field.label }}</label>
+              {{ field }}
+            {% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-gold btn-sm">Add Address</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

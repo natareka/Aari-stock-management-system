@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}Booking {{ booking.booking_code }} — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section" style="max-width:860px;">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div>
+        <h1 style="margin:0;color:var(--maroon-dark);">{{ booking.booking_code }}</h1>
+        <p style="margin:4px 0 0;color:var(--muted);">Submitted {{ booking.created_at|date:"d M Y" }}</p>
+      </div>
+      <span class="status-chip ok">{{ booking.status }}</span>
+    </div>
+
+    <div class="form-grid" style="margin-top:18px;">
+      <div>
+        <h3 style="color:var(--maroon-dark);">Specifications</h3>
+        <p style="font-size:0.9rem;">
+          <strong>Design:</strong> {{ booking.design_template.name|default:"Custom Upload" }}<br>
+          <strong>Fabric:</strong> {{ booking.fabric }}<br>
+          <strong>Sleeve:</strong> {{ booking.sleeve_pattern }}<br>
+          <strong>Colour:</strong> {{ booking.color_preference }}<br>
+          <strong>Quoted Price:</strong> {% if booking.quoted_price_inr %}{% money booking.quoted_price_inr %}{% else %}Pending Artisan Review{% endif %}
+        </p>
+        {% if booking.status == "Quotation Requested" or booking.status == "Quoted" %}
+          <form method="post" action="{% url 'bookings:confirm_quote' booking.booking_code %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm">Approve Quote &amp; Confirm Booking</button>
+          </form>
+        {% endif %}
+      </div>
+
+      <div>
+        <h3 style="color:var(--maroon-dark);">Measurements (Inches)</h3>
+        <p style="font-size:0.9rem;">
+          Bust: {{ booking.bust_in }}" • Waist: {{ booking.waist_in }}"<br>
+          Shoulder: {{ booking.shoulder_in }}" • Blouse Length: {{ booking.blouse_length_in }}"<br>
+          Sleeve Length: {{ booking.sleeve_length_in }}" • Armhole: {{ booking.armhole_in }}"<br>
+          Front Neck: {{ booking.front_neck_depth_in }}" • Back Neck: {{ booking.back_neck_depth_in }}"
+        </p>
+        {% if booking.reference_image %}
+          <img src="{{ booking.reference_image.url }}" alt="Reference" style="max-width:180px;border-radius:8px;border:1px solid var(--border);">
+        {% endif %}
+      </div>
+    </div>
+
+    {% if booking.staff_notes %}
+      <div style="margin-top:14px;background:var(--surface-alt);padding:12px;border-radius:8px;">
+        <strong>Artisan / Staff Update:</strong> {{ booking.staff_notes }}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

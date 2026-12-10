@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}Custom Aari Blouse Studio — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div class="promo-cta-box" style="margin-bottom:26px;">
+    <div>
+      <span class="hero-badge">Bespoke Bridal &amp; Festive Aari Tailoring</span>
+      <h1 style="margin:6px 0 8px;color:var(--gold-light);">Custom Aari-Work Blouse Booking Studio</h1>
+      <p style="margin:0;max-width:700px;color:rgba(255,250,245,0.9);">
+        Select a signature Aari motif or upload your own reference photo, customize fabric &amp; sleeve pattern, enter your exact measurements, and either request a quotation or book directly.
+      </p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a href="{% url 'bookings:track' %}" class="btn btn-gold">Track Existing Booking</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'bookings:list' %}" class="btn btn-outline" style="background:transparent;color:#fff;border-color:var(--gold-light);">My Bookings</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Design Templates Showcase -->
+  <h2 style="color:var(--maroon-dark);">1. Signature Aari Design Templates</h2>
+  <div class="product-grid" style="margin-bottom:28px;">
+    {% for d in designs %}
+      <div class="card">
+        {% if d.preview_image %}
+          <img src="{{ d.preview_image.url }}" alt="{{ d.name }}" style="width:100%;height:190px;object-fit:cover;border-radius:8px;margin-bottom:10px;">
+        {% endif %}
+        <span class="product-cat">{{ d.style_category }} • ~{{ d.estimated_days }} days</span>
+        <h3 style="margin:4px 0 6px;color:var(--maroon-dark);font-size:1.05rem;">{{ d.name }}</h3>
+        <p style="font-size:0.85rem;color:var(--muted);">{{ d.description }}</p>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+          <strong style="color:var(--maroon-dark);">From {% money d.base_price_inr %}</strong>
+          <a href="?design={{ d.slug }}#bookingFormCard" class="btn btn-outline btn-sm">Select Design</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Booking Form -->
+  <div class="card" id="bookingFormCard" style="border-top:4px solid var(--maroon);">
+    <h2 style="margin-top:0;color:var(--maroon-dark);">2. Measurements, Fabric &amp; Reference Upload</h2>
+    {% if not user.is_authenticated %}
+      <div class="flash-msg warning" style="margin-bottom:14px;">
+        Please <a href="{% url 'accounts:login' %}?next=/bookings/" style="text-decoration:underline;font-weight:800;">Sign In</a> or <a href="{% url 'accounts:register' %}" style="text-decoration:underline;font-weight:800;">Create an Account</a> to submit your custom booking.
+      </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if form.errors %}
+        <div class="flash-msg error" style="margin-bottom:14px;">Please check the highlighted booking fields below.</div>
+      {% endif %}
+      <div class="form-grid">
+        <div class="form-field">
+          <label>Blouse Design Template (Optional)</label>
+          {{ form.design_template }}
+        </div>
+        <div class="form-field">
+          <label>Booking Mode</label>
+          {{ form.request_mode }}
+        </div>
+        <div class="form-field">
+          <label>Fabric Selection</label>
+          {{ form.fabric }}
+        </div>
+        <div class="form-field">
+          <label>Sleeve Pattern</label>
+          {{ form.sleeve_pattern }}
+        </div>
+        <div class="form-field">
+          <label>Preferred Colour / Thread Shade</label>
+          {{ form.color_preference }}
+        </div>
+        <div class="form-field">
+          <label>Reference Image (JPG/PNG/WEBP, max 5MB)</label>
+          {{ form.reference_image }}
+          {{ form.reference_image.errors }}
+        </div>
+      </div>
+
+      <h4 style="margin:14px 0 8px;color:var(--maroon-dark);">Tailoring Measurements (in Inches)</h4>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
+        <div class="form-field"><label>Bust (in)</label>{{ form.bust_in }}</div>
+        <div class="form-field"><label>Waist (in)</label>{{ form.waist_in }}</div>
+        <div class="form-field"><label>Shoulder (in)</label>{{ form.shoulder_in }}</div>
+        <div class="form-field"><label>Blouse Length (in)</label>{{ form.blouse_length_in }}</div>
+        <div class="form-field"><label>Sleeve Length (in)</label>{{ form.sleeve_length_in }}</div>
+        <div class="form-field"><label>Armhole (in)</label>{{ form.armhole_in }}</div>
+        <div class="form-field"><label>Front Neck Depth (in)</label>{{ form.front_neck_depth_in }}</div>
+        <div class="form-field"><label>Back Neck Depth (in)</label>{{ form.back_neck_depth_in }}</div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label>Event / Occasion Date (Optional)</label>
+          {{ form.occasion_date }}
+        </div>
+        <div class="form-field">
+          <label>Custom Notes / Motif Instructions</label>
+          {{ form.custom_notes }}
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Submit Custom Blouse Request</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

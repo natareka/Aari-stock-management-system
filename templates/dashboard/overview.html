@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}Staff Admin Dashboard — Aari Fashion World{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
+    <h1 style="margin:0;color:var(--maroon-dark);">Staff Operations Dashboard</h1>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="{% url 'dashboard:export_csv' 'orders' %}" class="btn btn-outline btn-sm">Export Orders CSV</a>
+      <a href="{% url 'dashboard:export_csv' 'products' %}" class="btn btn-outline btn-sm">Export Inventory CSV</a>
+      <a href="{% url 'dashboard:export_csv' 'sales' %}" class="btn btn-primary btn-sm">Export Sales CSV</a>
+    </div>
+  </div>
+  {% include "dashboard/_nav.html" %}
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px;">
+    <div class="card">
+      <div style="font-size:0.8rem;color:var(--muted);font-weight:700;">PAID REVENUE</div>
+      <div style="font-size:1.6rem;font-weight:800;color:var(--maroon-dark);">{% money total_revenue %}</div>
+    </div>
+    <div class="card">
+      <div style="font-size:0.8rem;color:var(--muted);font-weight:700;">TOTAL ORDERS</div>
+      <div style="font-size:1.6rem;font-weight:800;color:var(--maroon-dark);">{{ total_orders }} <small style="font-size:0.85rem;">({{ paid_orders_count }} paid)</small></div>
+    </div>
+    <div class="card">
+      <div style="font-size:0.8rem;color:var(--muted);font-weight:700;">ACTIVE CUSTOM BOOKINGS</div>
+      <div style="font-size:1.6rem;font-weight:800;color:var(--maroon-dark);">{{ pending_bookings }}</div>
+    </div>
+    <div class="card">
+      <div style="font-size:0.8rem;color:var(--muted);font-weight:700;">CUSTOMERS</div>
+      <div style="font-size:1.6rem;font-weight:800;color:var(--maroon-dark);">{{ total_customers }}</div>
+    </div>
+  </div>
+
+  <div class="form-grid" style="align-items:start;">
+    <div class="card table-wrap">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">Recent Orders</h3>
+      <table class="data-table">
+        <thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for o in recent_orders %}
+            <tr>
+              <td>{{ o.order_number }}</td>
+              <td>{{ o.user.email }}</td>
+              <td>{% money o.total_inr %}</td>
+              <td><span class="status-chip">{{ o.status }}</span></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4">No orders yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--maroon-dark);">Sales by Market &amp; Low Stock</h3>
+      {% for m in market_breakdown %}
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--surface-alt);">
+          <span>Market: <strong>{{ m.shipping_country }}</strong> ({{ m.order_count }} orders)</span>
+          <strong>{% money m.revenue %}</strong>
+        </div>
+      {% empty %}
+        <p style="color:var(--muted);font-size:0.88rem;">No paid market data yet.</p>
+      {% endfor %}
+
+      <h4 style="margin:18px 0 8px;color:var(--maroon-dark);">Low Stock Alerts (&le; 5 units)</h4>
+      {% for p in low_stock_products %}
+        <div style="display:flex;justify-content:space-between;font-size:0.86rem;padding:4px 0;">
+          <a href="{% url 'dashboard:product_edit' p.id %}">{{ p.name }}</a>
+          <span class="status-chip warn">{{ p.stock }} left</span>
+        </div>
+      {% empty %}
+        <p style="color:var(--success);font-size:0.86rem;">All active SKUs are well stocked.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
