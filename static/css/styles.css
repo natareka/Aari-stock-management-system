@@ -812,7 +812,7 @@ img {
   color: var(--maroon-dark);
 }
 
-.form-field input,
+/* .form-field input,
 .form-field select,
 .form-field textarea {
   padding: 10px 12px;
@@ -821,6 +821,23 @@ img {
   font-family: inherit;
   font-size: 0.92rem;
   background: #fff;
+} */
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  font-family: inherit;
+  font-size: 0.92rem;
+  background: #fff;
+}
+
+.form-field input[type="checkbox"],
+.form-field input[type="radio"] {
+  width: auto;
 }
 
 .form-field input:focus,
