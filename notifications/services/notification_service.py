@@ -149,6 +149,14 @@ def send_sms_notification(phone: str, event_type: str, message: str) -> Notifica
         )
 
 
+def notify_owner(event_type: str, subject: str, body_text: str, sms_text: str) -> None:
+    """Send operational alerts to the shop owner's STUDIO_EMAIL / STUDIO_PHONE when configured."""
+    if settings.STUDIO_EMAIL:
+        send_email_notification(settings.STUDIO_EMAIL, event_type, subject, body_text)
+    if settings.STUDIO_PHONE:
+        send_sms_notification(settings.STUDIO_PHONE, event_type, sms_text)
+
+
 def send_registration_notifications(user) -> None:
     profile = getattr(user, "profile", None)
     name = user.first_name or user.username
@@ -169,12 +177,15 @@ def send_registration_notifications(user) -> None:
 
 
 def send_order_and_payment_notifications(order) -> None:
+    method_label = order.payment_channel_detail or order.payment_method
+    payment_ref = order.razorpay_payment_id or "Pay on Delivery (COD)"
     send_email_notification(
         order.user.email,
         "order_payment_confirmation",
-        f"Order & Payment Confirmed: {order.order_number} — Aari Fashion World",
+        f"Order Confirmed: {order.order_number} — Aari Fashion World",
         f"Dear {order.shipping_full_name},\n\nThank you for shopping with Aari Fashion World.\n"
-        f"Order Number: {order.order_number}\nPayment ID: {order.razorpay_payment_id}\n"
+        f"Order Number: {order.order_number}\nPayment Method: {method_label}\n"
+        f"Payment Status: {order.payment_status} ({payment_ref})\n"
         f"Order Total: ₹{order.total_inr}\nStatus: {order.status}\n\n"
         f"Track anytime from your Order History.",
     )
@@ -182,8 +193,20 @@ def send_order_and_payment_notifications(order) -> None:
         send_sms_notification(
             order.shipping_phone,
             "order_payment_confirmation",
-            f"Aari Fashion World: Payment received for Order {order.order_number} (₹{order.total_inr}). Confirmed!",
+            f"Aari Fashion World: Order {order.order_number} ({method_label}, ₹{order.total_inr}) is Confirmed!",
         )
+
+    notify_owner(
+        "owner_new_order_alert",
+        f"[Shop Alert] New Order {order.order_number} — ₹{order.total_inr} ({order.payment_method})",
+        f"New customer order received!\n\n"
+        f"Order #: {order.order_number}\nCustomer: {order.shipping_full_name} ({order.user.email})\n"
+        f"Phone: {order.shipping_phone}\n"
+        f"Address: {order.shipping_address}, {order.shipping_city} ({order.shipping_country})\n"
+        f"Method: {method_label} | Payment Status: {order.payment_status}\n"
+        f"Total: ₹{order.total_inr}",
+        f"New Order {order.order_number}: ₹{order.total_inr} ({order.payment_method}) from {order.shipping_full_name}.",
+    )
 
 
 def send_shipping_notifications(order) -> None:
@@ -201,6 +224,17 @@ def send_shipping_notifications(order) -> None:
             "shipping_notification",
             f"Aari Fashion World: Order {order.order_number} is {order.status}{track_info}.",
         )
+
+
+def send_return_cancel_notifications(order, req) -> None:
+    notify_owner(
+        "owner_return_cancel_alert",
+        f"[Shop Alert] {req.request_type} Request for {order.order_number}",
+        f"A customer submitted a {req.request_type} request.\n\n"
+        f"Order #: {order.order_number}\nCustomer: {order.user.email}\n"
+        f"Status: {order.status}\nReason: {req.reason}",
+        f"Order {order.order_number} {req.request_type} request: {order.status}.",
+    )
 
 
 def send_booking_notifications(booking) -> None:
@@ -221,6 +255,28 @@ def send_booking_notifications(booking) -> None:
             "booking_confirmation",
             f"Aari Fashion World: Custom Blouse Booking {booking.booking_code} received ({booking.status}).",
         )
+
+    notify_owner(
+        "owner_new_booking_alert",
+        f"[Shop Alert] New Custom Blouse Booking {booking.booking_code}",
+        f"New custom Aari blouse request submitted!\n\n"
+        f"Booking Code: {booking.booking_code}\nCustomer: {booking.user.email}\n"
+        f"Mode: {booking.get_request_mode_display()}\n"
+        f"Fabric: {booking.fabric} | Sleeve: {booking.sleeve_pattern}\n"
+        f"Bust: {booking.bust_in}\" | Waist: {booking.waist_in}\" | Length: {booking.blouse_length_in}\"\n"
+        f"Status: {booking.status}",
+        f"New Custom Booking {booking.booking_code} ({booking.fabric}, {booking.status}).",
+    )
+
+
+def send_booking_quote_confirmed_notifications(booking) -> None:
+    notify_owner(
+        "owner_booking_confirmed_alert",
+        f"[Shop Alert] Quotation Approved: {booking.booking_code}",
+        f"Customer {booking.user.email} approved the quotation for booking {booking.booking_code}.\n"
+        f"Quoted Price: ₹{booking.quoted_price_inr or 'TBD'}\nStatus: {booking.status}",
+        f"Booking {booking.booking_code} quote approved by customer!",
+    )
 
 
 def send_promotional_announcement(subject: str, message: str, event_type: str = "promotional_offer") -> dict:

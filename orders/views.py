@@ -658,6 +658,12 @@ def razorpay_webhook(request: HttpRequest) -> HttpResponse:
                     status="WEBHOOK_VERIFIED",
                     amount_inr=order.total_inr,
                 )
+                try:
+                    from notifications.services.notification_service import send_order_and_payment_notifications
+
+                    send_order_and_payment_notifications(order)
+                except Exception:
+                    pass
             elif event == "payment.failed":
                 order.payment_status = "Failed"
                 order.save(update_fields=["payment_status"])
@@ -722,4 +728,10 @@ def request_return_or_cancel(request: HttpRequest, order_number: str) -> HttpRes
             messages.error(request, "This order is not eligible for the selected action at its current stage.")
             return redirect("orders:order_detail", order_number=order.order_number)
         req.save()
+        try:
+            from notifications.services.notification_service import send_return_cancel_notifications
+
+            send_return_cancel_notifications(order, req)
+        except Exception:
+            pass
     return redirect("orders:order_detail", order_number=order.order_number)

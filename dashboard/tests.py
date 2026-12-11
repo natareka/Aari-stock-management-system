@@ -2,11 +2,12 @@ import io
 from decimal import Decimal
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
 from bookings.models import BlouseDesignTemplate, CustomBlouseBooking
+from notifications.models import NotificationLog
 
 
 def dummy_png_file(name="ref.png") -> SimpleUploadedFile:
@@ -79,3 +80,31 @@ class BookingAndStaffDashboardTests(TestCase):
         r_csv = self.client.get(reverse("dashboard:export_csv", args=["orders"]))
         self.assertEqual(r_csv.status_code, 200)
         self.assertIn("text/csv", r_csv["Content-Type"])
+
+    @override_settings(STUDIO_EMAIL="owner@example.com", STUDIO_PHONE="+919876543210", SMS_PROVIDER="console")
+    def test_shop_owner_alerts_logged_for_booking(self):
+        self.client.login(username="cust", password="Password123!")
+        self.client.post(
+            reverse("bookings:studio"),
+            {
+                "design_template": self.template.id,
+                "request_mode": "book_now",
+                "fabric": "Raw Silk",
+                "sleeve_pattern": "Elbow Sleeve",
+                "color_preference": "Maroon & Gold",
+                "bust_in": "36.0",
+                "waist_in": "30.0",
+                "shoulder_in": "14.5",
+                "blouse_length_in": "14.0",
+                "sleeve_length_in": "10.0",
+                "armhole_in": "15.5",
+                "front_neck_depth_in": "6.5",
+                "back_neck_depth_in": "9.5",
+            },
+        )
+        self.assertTrue(
+            NotificationLog.objects.filter(channel="EMAIL", event_type="owner_new_booking_alert").exists()
+        )
+        self.assertTrue(
+            NotificationLog.objects.filter(channel="SMS", event_type="owner_new_booking_alert").exists()
+        )

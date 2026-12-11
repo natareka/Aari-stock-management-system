@@ -11,6 +11,12 @@ from orders.models import Coupon, Order, PaymentAttemptLog, ShippingRule
 from orders.services.razorpay_service import compute_local_sim_signature
 
 
+@override_settings(
+    RAZORPAY_KEY_ID="",
+    RAZORPAY_KEY_SECRET="",
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    SMS_PROVIDER="console",
+)
 class CheckoutAndRazorpayIntegrationTests(TestCase):
     def setUp(self):
         self.cat = Category.objects.create(name="Cotton and Silk Sarees")

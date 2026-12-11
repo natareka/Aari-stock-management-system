@@ -308,6 +308,8 @@ def debug_support_dashboard(request: HttpRequest) -> HttpResponse:
         "email_backend": settings.EMAIL_BACKEND.split(".")[-1],
         "smtp_configured": bool(settings.EMAIL_HOST),
         "sms_provider": settings.SMS_PROVIDER,
+        "studio_email_configured": bool(settings.STUDIO_EMAIL),
+        "studio_phone_configured": bool(settings.STUDIO_PHONE),
     }
 
     counts = {

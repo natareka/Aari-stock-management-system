@@ -173,7 +173,7 @@ EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "").strip()
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "").strip()
 DEFAULT_FROM_EMAIL = os.getenv(
-    "DEFAULT_FROM_EMAIL", "Aari Fashion World <noreply@aarifashionworld.example>"
+    "DEFAULT_FROM_EMAIL", "MRA Aari Fashion World <rekamca7@gmail.com>"
 )
 if EMAIL_HOST:
     EMAIL_BACKEND = os.getenv(
@@ -190,9 +190,23 @@ SMS_SENDER_ID = os.getenv("SMS_SENDER_ID", "AARIFW").strip()
 SMS_API_KEY = os.getenv("SMS_API_KEY", "").strip()
 SMS_API_SECRET = os.getenv("SMS_API_SECRET", "").strip()
 SMS_API_URL = os.getenv("SMS_API_URL", "").strip()
-SMS_TWILIO_ACCOUNT_SID = os.getenv("SMS_TWILIO_ACCOUNT_SID", "").strip()
-SMS_TWILIO_AUTH_TOKEN = os.getenv("SMS_TWILIO_AUTH_TOKEN", "").strip()
-SMS_TWILIO_FROM_NUMBER = os.getenv("SMS_TWILIO_FROM_NUMBER", "").strip()
+# SMS_TWILIO_ACCOUNT_SID = os.getenv("SMS_TWILIO_ACCOUNT_SID", "").strip()
+# SMS_TWILIO_AUTH_TOKEN = os.getenv("SMS_TWILIO_AUTH_TOKEN", "").strip()
+# SMS_TWILIO_FROM_NUMBER = os.getenv("SMS_TWILIO_FROM_NUMBER", "").strip()
+# added by reka for MRA Aari Fashion World SMS configuration
+SMS_TWILIO_ACCOUNT_SID = (
+    os.getenv("SMS_TWILIO_ACCOUNT_SID") or os.getenv("TWILIO_ACCOUNT_SID") or ""
+).strip()
+SMS_TWILIO_AUTH_TOKEN = (
+    os.getenv("SMS_TWILIO_AUTH_TOKEN") or os.getenv("TWILIO_AUTH_TOKEN") or ""
+).strip()
+SMS_TWILIO_FROM_NUMBER = (
+    os.getenv("SMS_TWILIO_FROM_NUMBER") or os.getenv("TWILIO_FROM_NUMBER") or ""
+).strip()
+
+# Shop Owner / Studio Alert Recipients
+STUDIO_EMAIL = (os.getenv("STUDIO_EMAIL") or os.getenv("OWNER_ALERT_EMAIL") or "").strip()
+STUDIO_PHONE = (os.getenv("STUDIO_PHONE") or os.getenv("OWNER_ALERT_PHONE") or "").strip()
 
 # Logging
 LOGS_DIR = BASE_DIR / "logs"

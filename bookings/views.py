@@ -77,6 +77,12 @@ def booking_confirm_quote(request: HttpRequest, booking_code: str) -> HttpRespon
     if booking.status in {"Quotation Requested", "Quoted"}:
         booking.status = "Confirmed"
         booking.save(update_fields=["status"])
+        try:
+            from notifications.services.notification_service import send_booking_quote_confirmed_notifications
+
+            send_booking_quote_confirmed_notifications(booking)
+        except Exception:
+            pass
         messages.success(request, f"Quotation confirmed for {booking.booking_code}. Our artisans will begin shortly!")
     return redirect("bookings:detail", booking_code=booking.booking_code)
 

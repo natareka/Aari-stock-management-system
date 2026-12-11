@@ -18,6 +18,7 @@
         <tr><th>Razorpay Status</th><td>{% if health.razorpay_configured %}<span class="status-chip ok">Configured ({{ health.razorpay_mode }})</span>{% else %}<span class="status-chip warn">Test Simulator (Keys Not Set)</span>{% endif %}</td></tr>
         <tr><th>Email Backend</th><td>{{ health.email_backend }} (SMTP configured: {{ health.smtp_configured|yesno:"Yes,No" }})</td></tr>
         <tr><th>SMS Provider</th><td>{{ health.sms_provider }}</td></tr>
+        <tr><th>Shop Owner Alerts</th><td>Email: <span class="status-chip {% if health.studio_email_configured %}ok{% else %}warn{% endif %}">{{ health.studio_email_configured|yesno:"Configured,Not Set" }}</span> • SMS: <span class="status-chip {% if health.studio_phone_configured %}ok{% else %}warn{% endif %}">{{ health.studio_phone_configured|yesno:"Configured,Not Set" }}</span></td></tr>
       </table>
     </div>
 
