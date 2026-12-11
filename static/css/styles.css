@@ -124,7 +124,7 @@ img {
 .brand-crest {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: 50px;
   background: linear-gradient(135deg, var(--maroon), var(--maroon-dark));
   color: var(--gold-light);
   display: grid;
@@ -132,6 +132,17 @@ img {
   font-size: 1.15rem;
   border: 1.5px solid var(--gold);
   box-shadow: var(--shadow-sm);
+  /* add by reka for 360 digree LOGO rotation effect */
+  animation: logoSpin360 6s linear infinite;
+}
+ /* add by reka for 360 digree LOGO rotation effect */
+@keyframes logoSpin360 {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .brand-text span {
