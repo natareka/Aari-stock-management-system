@@ -74,7 +74,8 @@ def _finalize_confirmed_order(order: Order, request: HttpRequest) -> None:
     try:
         from notifications.services.notification_service import send_order_and_payment_notifications
 
-        send_order_and_payment_notifications(order)
+        base_url = request.build_absolute_uri("/").rstrip("/")
+        send_order_and_payment_notifications(order, base_url=base_url)
     except Exception:
         pass
 
@@ -668,7 +669,8 @@ def razorpay_webhook(request: HttpRequest) -> HttpResponse:
                 try:
                     from notifications.services.notification_service import send_order_and_payment_notifications
 
-                    send_order_and_payment_notifications(order)
+                    base_url = request.build_absolute_uri("/").rstrip("/")
+                    send_order_and_payment_notifications(order, base_url=base_url)
                 except Exception:
                     pass
             elif event == "payment.failed":

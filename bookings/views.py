@@ -37,7 +37,8 @@ def booking_studio(request: HttpRequest) -> HttpResponse:
             try:
                 from notifications.services.notification_service import send_booking_notifications
 
-                send_booking_notifications(booking)
+                base_url = request.build_absolute_uri("/").rstrip("/")
+                send_booking_notifications(booking, base_url=base_url)
             except Exception:
                 pass
 

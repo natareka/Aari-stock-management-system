@@ -209,9 +209,23 @@ SMS_TWILIO_FROM_NUMBER = (
     os.getenv("SMS_TWILIO_FROM_NUMBER") or os.getenv("TWILIO_FROM_NUMBER") or ""
 ).strip()
 
-# Shop Owner / Studio Alert Recipients
+# Shop Owner & Staff Alert Recipients
+# added by reka for MRA Aari Fashion World shop owner and staff alert recipients
 STUDIO_EMAIL = (os.getenv("STUDIO_EMAIL") or os.getenv("OWNER_ALERT_EMAIL") or "").strip()
 STUDIO_PHONE = (os.getenv("STUDIO_PHONE") or os.getenv("OWNER_ALERT_PHONE") or "").strip()
+STAFF_ALERT_EMAILS = [
+    e.strip() for e in os.getenv("STAFF_ALERT_EMAILS", "").split(",") if e.strip()
+]
+STAFF_ALERT_PHONES = [
+    p.strip() for p in os.getenv("STAFF_ALERT_PHONES", "").split(",") if p.strip()
+]
+
+# Public base URL for email order images & tracking links
+_render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+SITE_BASE_URL = (
+    os.getenv("SITE_BASE_URL")
+    or (f"https://{_render_host}" if _render_host else "")
+).strip().rstrip("/")
 
 # Logging
 LOGS_DIR = BASE_DIR / "logs"

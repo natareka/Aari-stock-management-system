@@ -127,3 +127,95 @@ class BookingAndStaffDashboardTests(TestCase):
         self.assertEqual(log.status, "SENT")
         self.assertIn("Brevo HTTPS API", log.provider_response)
         mock_post.assert_called_once()
+
+    @override_settings(
+        SMS_PROVIDER="brevo",
+        EMAIL_API_KEY="xkeysib-test-key",
+        SMS_SENDER_ID="AARIFW",
+    )
+    @patch("notifications.services.notification_service.requests.post")
+    def test_https_sms_api_brevo_mocked(self, mock_post):
+        from notifications.services.notification_service import send_sms_notification
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 201
+        mock_post.return_value = mock_resp
+
+        log = send_sms_notification("+91 9597800784", "order_payment_confirmation", "Order confirmed!")
+        self.assertEqual(log.status, "SENT")
+        self.assertIn("Brevo SMS HTTP", log.provider_response)
+        payload = mock_post.call_args.kwargs["json"]
+        self.assertEqual(payload["recipient"], "919597800784")
+        self.assertEqual(payload["sender"], "AARIFW")
+
+    @override_settings(
+        STUDIO_EMAIL="owner@example.com",
+        STUDIO_PHONE="+919597800784",
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+        SMS_PROVIDER="console",
+    )
+    def test_order_html_email_with_image_and_both_sides_staff_alerts(self):
+        from django.core import mail
+        from catalog.models import Category, Product, ProductImage
+        from orders.models import Order, OrderItem
+        from notifications.services.notification_service import send_order_and_payment_notifications
+
+        # Add phone to staff user so both owner AND staff receive email & SMS
+        self.staff.profile.phone = "+919888777666"
+        self.staff.profile.save()
+
+        cat = Category.objects.create(name="Aari Blouses")
+        prod = Product.objects.create(
+            category=cat,
+            name="Royal Zardosi Blouse",
+            sku="TST-IMG-1",
+            short_description="Silk blouse",
+            description="Handcrafted.",
+            price_inr=Decimal("1999.00"),
+            stock=5,
+        )
+        pimg = ProductImage(product=prod, is_primary=True)
+        pimg.image.save("zardosi_test.png", dummy_png_file("zardosi_test.png"), save=True)
+
+        order = Order.objects.create(
+            user=self.customer,
+            status="Confirmed",
+            payment_status="COD Pending",
+            payment_method="COD",
+            payment_channel_detail="Cash on Delivery (India)",
+            shipping_full_name="Priya Customer",
+            shipping_phone="+919111222333",
+            shipping_address="10 Anna Salai",
+            shipping_city="Chennai",
+            shipping_postal_code="600002",
+            shipping_country="IN",
+            subtotal_inr=Decimal("1999.00"),
+            total_inr=Decimal("1999.00"),
+        )
+        OrderItem.objects.create(
+            order=order,
+            product=prod,
+            product_name=prod.name,
+            size="36",
+            color_name="Maroon",
+            quantity=1,
+            unit_price_inr=Decimal("1999.00"),
+            line_total_inr=Decimal("1999.00"),
+        )
+
+        mail.outbox.clear()
+        send_order_and_payment_notifications(order, base_url="https://shop.example.com")
+
+        # 3 emails: customer + owner + staff1
+        recipients = {m.to[0] for m in mail.outbox}
+        self.assertEqual(recipients, {"cust@example.com", "owner@example.com", "staff1@example.com"})
+        for m in mail.outbox:
+            html_alt = next((c for c, mt in m.alternatives if mt == "text/html"), "")
+            self.assertIn("https://shop.example.com/media/products/zardosi_test", html_alt)
+            self.assertIn("Royal Zardosi Blouse", html_alt)
+
+        # 3 SMS logs: customer (***2333) + owner (***0784) + staff1 (***7666)
+        sms_recipients = set(
+            NotificationLog.objects.filter(channel="SMS").values_list("recipient", flat=True)
+        )
+        self.assertEqual(sms_recipients, {"***2333", "***0784", "***7666"})
