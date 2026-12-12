@@ -305,53 +305,60 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
                     status="COD_CONFIRMED",
                     amount_inr=order.total_inr,
                 )
-                _finalize_confirmed_order(order, request)
-                messages.success(
-                    request,
-                    f"COD Order {order.order_number} confirmed! Please keep ₹{order.total_inr} ready on delivery.",
+            else:
+                OrderStatusHistory.objects.create(
+                    order=order,
+                    status="Pending",
+                    note=f"Order created, awaiting Razorpay {order.get_payment_method_display()} payment.",
                 )
-                return redirect("orders:order_detail", order_number=order.order_number)
 
-            OrderStatusHistory.objects.create(
-                order=order,
-                status="Pending",
-                note=f"Order created, awaiting Razorpay {order.get_payment_method_display()} payment.",
+        if payment_method == "COD":
+            _finalize_confirmed_order(order, request)
+            messages.success(
+                request,
+                f"COD Order {order.order_number} confirmed! Please keep ₹{order.total_inr} ready on delivery.",
             )
+            return redirect("orders:order_detail", order_number=order.order_number)
 
+        try:
+            rzp = create_razorpay_order(order)
+            order.razorpay_order_id = rzp["razorpay_order_id"]
+            order.is_test_payment = rzp["mode"] != "razorpay_live"
+            order.save(update_fields=["razorpay_order_id", "is_test_payment"])
+            PaymentAttemptLog.objects.create(
+                order=order,
+                payment_method=order.payment_method,
+                payment_channel=order.payment_channel_detail,
+                razorpay_order_id=rzp["razorpay_order_id"],
+                status="CREATED",
+                amount_inr=order.total_inr,
+            )
+        except Exception as exc:
+            logger.exception("Razorpay order creation failed for %s", order.order_number)
+            order.payment_status = "Failed"
+            order.save(update_fields=["payment_status"])
+            PaymentAttemptLog.objects.create(
+                order=order,
+                payment_method=order.payment_method,
+                status="FAILED",
+                amount_inr=order.total_inr,
+                error_reason=str(exc)[:500],
+            )
             try:
-                rzp = create_razorpay_order(order)
-                order.razorpay_order_id = rzp["razorpay_order_id"]
-                order.is_test_payment = rzp["mode"] != "razorpay_live"
-                order.save(update_fields=["razorpay_order_id", "is_test_payment"])
-                PaymentAttemptLog.objects.create(
-                    order=order,
-                    payment_method=order.payment_method,
-                    payment_channel=order.payment_channel_detail,
-                    razorpay_order_id=rzp["razorpay_order_id"],
-                    status="CREATED",
-                    amount_inr=order.total_inr,
-                )
-            except Exception as exc:
-                logger.exception("Razorpay order creation failed for %s", order.order_number)
-                PaymentAttemptLog.objects.create(
-                    order=order,
-                    payment_method=order.payment_method,
-                    status="FAILED",
-                    amount_inr=order.total_inr,
-                    error_reason=str(exc),
-                )
-                try:
-                    from notifications.models import AppErrorLog
+                from notifications.models import AppErrorLog
 
-                    AppErrorLog.objects.create(
-                        level="ERROR",
-                        source="orders.checkout_view",
-                        message=f"Razorpay order creation failed for {order.order_number}: {exc}",
-                    )
-                except Exception:
-                    pass
-                messages.error(request, "Unable to initialize Razorpay payment right now. Please try again.")
-                return redirect("orders:checkout")
+                AppErrorLog.objects.create(
+                    level="ERROR",
+                    source="orders.checkout_view",
+                    message=f"Razorpay order creation failed for {order.order_number}: {exc}",
+                )
+            except Exception:
+                pass
+            messages.error(
+                request,
+                f"Unable to initialize Razorpay payment ({exc}). If using a Singapore Razorpay key, switch store currency to S$ SGD or choose COD.",
+            )
+            return redirect("orders:checkout")
 
         return redirect("orders:payment_page", order_number=order.order_number)
 

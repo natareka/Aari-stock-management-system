@@ -1,5 +1,6 @@
 import io
 from decimal import Decimal
+from unittest.mock import MagicMock, patch
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -108,3 +109,21 @@ class BookingAndStaffDashboardTests(TestCase):
         self.assertTrue(
             NotificationLog.objects.filter(channel="SMS", event_type="owner_new_booking_alert").exists()
         )
+
+    @override_settings(
+        EMAIL_API_PROVIDER="brevo",
+        EMAIL_API_KEY="xkeysib-test-key",
+        DEFAULT_FROM_EMAIL="Aari Fashion World <owner@example.com>",
+    )
+    @patch("notifications.services.notification_service.requests.post")
+    def test_https_email_api_brevo_mocked(self, mock_post):
+        from notifications.services.notification_service import send_email_notification
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 201
+        mock_post.return_value = mock_resp
+
+        log = send_email_notification("buyer@example.com", "order_payment_confirmation", "Subject", "Body")
+        self.assertEqual(log.status, "SENT")
+        self.assertIn("Brevo HTTPS API", log.provider_response)
+        mock_post.assert_called_once()

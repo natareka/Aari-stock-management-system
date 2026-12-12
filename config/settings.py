@@ -167,6 +167,11 @@ RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "").strip()
 RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
 
 # Email Configuration
+# added by reka for MRA Aari Fashion World email configuration
+EMAIL_API_PROVIDER = os.getenv("EMAIL_API_PROVIDER", "").strip().lower()
+EMAIL_API_KEY = os.getenv("EMAIL_API_KEY", "").strip()
+EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "8") or 8)
+
 EMAIL_HOST = os.getenv("EMAIL_HOST", "").strip()
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587") or 587)
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)

@@ -1,4 +1,5 @@
 import logging
+from email.utils import parseaddr
 import requests
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -21,6 +22,49 @@ def _mask_recipient(value: str) -> str:
     return "***"
 
 
+def _send_via_https_email_api(recipient: str, subject: str, body_text: str) -> str | None:
+    provider = getattr(settings, "EMAIL_API_PROVIDER", "").strip().lower()
+    api_key = getattr(settings, "EMAIL_API_KEY", "").strip()
+    if not provider or not api_key:
+        return None
+
+    sender_name, sender_email = parseaddr(settings.DEFAULT_FROM_EMAIL)
+    if not sender_email:
+        sender_email = settings.EMAIL_HOST_USER or "noreply@aarifashionworld.example"
+
+    if provider == "brevo":
+        resp = requests.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={"api-key": api_key, "Content-Type": "application/json"},
+            json={
+                "sender": {"name": sender_name or "Aari Fashion World", "email": sender_email},
+                "to": [{"email": recipient}],
+                "subject": subject,
+                "textContent": body_text,
+            },
+            timeout=10,
+        )
+        resp.raise_for_status()
+        return f"Brevo HTTPS API HTTP {resp.status_code}"
+
+    if provider == "resend":
+        resp = requests.post(
+            "https://api.resend.com/emails",
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json={
+                "from": settings.DEFAULT_FROM_EMAIL,
+                "to": [recipient],
+                "subject": subject,
+                "text": body_text,
+            },
+            timeout=10,
+        )
+        resp.raise_for_status()
+        return f"Resend HTTPS API HTTP {resp.status_code}"
+
+    raise RuntimeError(f"Unsupported EMAIL_API_PROVIDER: {provider}")
+
+
 def send_email_notification(recipient: str, event_type: str, subject: str, body_text: str) -> NotificationLog:
     if not recipient:
         return NotificationLog.objects.create(
@@ -34,6 +78,18 @@ def send_email_notification(recipient: str, event_type: str, subject: str, body_
 
     is_smtp = settings.EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend" and bool(settings.EMAIL_HOST)
     try:
+        api_resp = _send_via_https_email_api(recipient, subject, body_text)
+        if api_resp:
+            return NotificationLog.objects.create(
+                channel="EMAIL",
+                recipient=_mask_recipient(recipient),
+                event_type=event_type,
+                subject=subject[:200],
+                message_preview=body_text[:280],
+                status="SENT",
+                provider_response=api_resp,
+            )
+
         msg = EmailMultiAlternatives(
             subject=subject,
             body=body_text,

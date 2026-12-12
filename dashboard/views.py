@@ -305,8 +305,12 @@ def debug_support_dashboard(request: HttpRequest) -> HttpResponse:
         "media_writable": media_writable,
         "razorpay_configured": is_razorpay_configured(),
         "razorpay_mode": "Test Mode" if is_test_key_mode() else "Live Mode",
-        "email_backend": settings.EMAIL_BACKEND.split(".")[-1],
-        "smtp_configured": bool(settings.EMAIL_HOST),
+        "email_backend": (
+            f"HTTPS API ({settings.EMAIL_API_PROVIDER})"
+            if settings.EMAIL_API_PROVIDER and settings.EMAIL_API_KEY
+            else settings.EMAIL_BACKEND.split(".")[-1]
+        ),
+        "smtp_configured": bool(settings.EMAIL_HOST) or bool(settings.EMAIL_API_PROVIDER and settings.EMAIL_API_KEY),
         "sms_provider": settings.SMS_PROVIDER,
         "studio_email_configured": bool(settings.STUDIO_EMAIL),
         "studio_phone_configured": bool(settings.STUDIO_PHONE),
